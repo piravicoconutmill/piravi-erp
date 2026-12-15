@@ -1706,6 +1706,14 @@
     const STORAGE_KEY = 'piravi_erp_state_bilingual_v2';
     const FB_CONFIG_KEY = 'piravi_firebase_config_v1';
     const PIN_STORAGE_KEY = 'piravi_erp_pin_v1';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDN-0PHJGt2P3HBShc3yqLdNGLlU1a-Wd4",
+      authDomain: "piravi-coconut-erp.firebaseapp.com",
+      projectId: "piravi-coconut-erp",
+      storageBucket: "piravi-coconut-erp.firebasestorage.app",
+      messagingSenderId: "448015586303",
+      appId: "1:448015586303:web:0828f4fb38a511cd708dca"
+    };
 
     let db = null;
     let auth = null;
@@ -2101,14 +2109,21 @@
       if (monthPicker) monthPicker.value = today.slice(0, 7);
 
       const savedFb = localStorage.getItem(FB_CONFIG_KEY);
-      if (savedFb) {
+      if (savedFb !== 'disabled') {
+        let activeConfig = DEFAULT_FIREBASE_CONFIG;
+        if (savedFb) {
+          try {
+            activeConfig = JSON.parse(savedFb);
+          } catch (e) {
+            activeConfig = DEFAULT_FIREBASE_CONFIG;
+          }
+        }
         try {
-          const parsed = JSON.parse(savedFb);
-          document.getElementById('firebase-config-input').value = JSON.stringify(parsed, null, 2);
-          await connectToFirestore(parsed);
+          document.getElementById('firebase-config-input').value = JSON.stringify(activeConfig, null, 2);
+          await connectToFirestore(activeConfig);
           return;
         } catch (err) {
-          console.warn('Saved Firebase config failed, falling back to local:', err);
+          console.warn('Cloud connection failed, falling back to local:', err);
         }
       }
 
@@ -3843,7 +3858,7 @@
     };
 
     window.disconnectFirebase = function() {
-      localStorage.removeItem(FB_CONFIG_KEY);
+      localStorage.setItem(FB_CONFIG_KEY, 'disabled');
       if (unsubscribeSnapshot) unsubscribeSnapshot();
       isFirebaseLive = false;
       updateDbStatusUI(false);

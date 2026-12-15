@@ -61,7 +61,6 @@
       font-family: 'Noto Sans Malayalam', sans-serif;
       line-height: 1.45;
     }
-    /* Crisp Enterprise Scrollbar */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -76,13 +75,9 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-
-    /* Clean Enterprise Input Focus */
     input:not([type="checkbox"]):not([type="radio"]), select, textarea {
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-
-    /* Print styles for Non-GST Receipt */
     @media print {
       body * {
         visibility: hidden;
@@ -107,23 +102,75 @@
 </head>
 <body class="min-h-screen flex flex-col md:flex-row antialiased bg-slate-50 text-slate-900 selection:bg-emerald-600 selection:text-white">
 
+  <!-- =========================================================
+       4-DIGIT PIN LOCK SCREEN OVERLAY
+  ========================================================== -->
+  <div id="pin-lock-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-slate-200 text-center space-y-5">
+      <div class="flex flex-col items-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-xl shadow-md mb-2.5">
+          പി
+        </div>
+        <div class="font-extrabold text-lg tracking-tight text-slate-900">PIRAVI <span class="ml text-emerald-700">പിറവി</span> ERP</div>
+        <p class="text-xs text-slate-500 mt-0.5">Enter 4-Digit PIN / <span class="ml font-semibold text-slate-700">4-അക്ക പിൻ നൽകുക</span></p>
+      </div>
+
+      <!-- 4 PIN Dots -->
+      <div class="flex justify-center gap-3 py-1" id="pin-dots">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent transition-all"></span>
+      </div>
+
+      <div id="pin-error-msg" class="hidden text-xs font-bold text-rose-600">
+        Wrong PIN! Try again / <span class="ml">പിൻ തെറ്റാണ്!</span>
+      </div>
+
+      <!-- Touch Keypad -->
+      <div class="grid grid-cols-3 gap-2.5 text-lg font-bold font-mono text-slate-900">
+        <button type="button" onclick="pressPinDigit('1')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">1</button>
+        <button type="button" onclick="pressPinDigit('2')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">2</button>
+        <button type="button" onclick="pressPinDigit('3')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">3</button>
+        <button type="button" onclick="pressPinDigit('4')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">4</button>
+        <button type="button" onclick="pressPinDigit('5')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">5</button>
+        <button type="button" onclick="pressPinDigit('6')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">6</button>
+        <button type="button" onclick="pressPinDigit('7')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">7</button>
+        <button type="button" onclick="pressPinDigit('8')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">8</button>
+        <button type="button" onclick="pressPinDigit('9')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">9</button>
+        <button type="button" onclick="clearPinInput()" class="py-3 rounded-2xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-sans font-bold active:scale-95 transition">Clear</button>
+        <button type="button" onclick="pressPinDigit('0')" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 transition">0</button>
+        <button type="button" onclick="backspacePin()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center active:scale-95 transition">
+          <i data-lucide="delete" class="w-5 h-5 text-slate-600"></i>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400">Default PIN: <span class="font-mono font-bold text-slate-600">2026</span> (Change in Setup)</p>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 md:px-0"></div>
 
-  <!-- Desktop Sidebar (Clean Executive Light Sidebar) -->
+  <!-- Desktop Sidebar -->
   <aside class="hidden md:flex md:w-68 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/90 text-slate-800 z-30">
     <!-- Brand Header -->
-    <div class="px-5 py-5 border-b border-slate-100 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
-        പി
-      </div>
-      <div>
-        <div class="flex items-baseline gap-1.5">
-          <span class="font-extrabold text-base tracking-tight text-slate-900">PIRAVI</span>
-          <span class="malayalam-title text-emerald-700 text-sm font-bold">പിറവി</span>
+    <div class="px-5 py-5 border-b border-slate-100 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+          പി
         </div>
-        <p class="text-[11px] text-slate-500 font-medium">Kadampuzha • <span class="ml">കാടാമ്പുഴ മിൽ</span></p>
+        <div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-extrabold text-base tracking-tight text-slate-900">PIRAVI</span>
+            <span class="malayalam-title text-emerald-700 text-sm font-bold">പിറവി</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium">Kadampuzha • <span class="ml">കാടാമ്പുഴ മിൽ</span></p>
+        </div>
       </div>
+      <button onclick="lockApp()" title="Lock App / ലോക്ക് ചെയ്യുക" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </button>
     </div>
 
     <!-- Navigation Links -->
@@ -190,12 +237,12 @@
       </div>
       <button onclick="openConfigModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-all border border-slate-200 shadow-2xs">
         <i data-lucide="cloud-cog" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-        <span>Cloud Setup / <span class="ml">സെറ്റപ്പ്</span></span>
+        <span>Cloud & PIN Setup / <span class="ml">സെറ്റപ്പ്</span></span>
       </button>
     </div>
   </aside>
 
-  <!-- Mobile Top Header (Clean White Bar) -->
+  <!-- Mobile Top Header -->
   <header class="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 text-slate-900 px-4 py-2.5 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white font-extrabold text-sm">
@@ -209,11 +256,14 @@
         <p class="text-[10px] text-slate-500 font-medium">Kadampuzha • <span class="ml">കാടാമ്പുഴ മിൽ</span></p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5">
       <span id="mobile-db-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
         Demo / ഡെമോ
       </span>
-      <button onclick="openConfigModal()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200" title="Firebase Setup">
+      <button onclick="lockApp()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200" title="Lock App">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </button>
+      <button onclick="openConfigModal()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200" title="Firebase & PIN Setup">
         <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
     </div>
@@ -227,7 +277,6 @@
            TAB 1: DASHBOARD & LIVE METRICS
       ========================================================== -->
       <section id="tab-dashboard" class="tab-section space-y-6">
-        <!-- Top Banner -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/90 shadow-2xs">
           <div>
             <div class="flex flex-wrap items-center gap-2">
@@ -258,7 +307,6 @@
             <span>Financial Summary / <span class="ml text-slate-600">ക്യാഷ്, വരാനുള്ളതും കൊടുക്കാനുള്ളതും</span></span>
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Partner Petty Cash -->
             <div class="bg-white p-5 rounded-xl border border-slate-200/90 border-t-4 border-t-emerald-600 shadow-2xs relative">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -274,7 +322,6 @@
               </p>
             </div>
 
-            <!-- Customer Receivables (Unpaid + Partial) -->
             <div onclick="switchTab('sales')" class="cursor-pointer bg-white p-5 rounded-xl border border-slate-200/90 border-t-4 border-t-amber-500 hover:border-amber-400 shadow-2xs transition">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -287,7 +334,6 @@
               <p class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100" id="kpi-receivable-counts">0 Unpaid • 0 Partial</p>
             </div>
 
-            <!-- Farmer Payables (Unpaid + Partial) -->
             <div onclick="switchTab('purchases')" class="cursor-pointer bg-white p-5 rounded-xl border border-slate-200/90 border-t-4 border-t-rose-500 hover:border-rose-400 shadow-2xs transition">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -300,7 +346,6 @@
               <p class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100" id="kpi-payable-counts">0 Unpaid • 0 Partial</p>
             </div>
 
-            <!-- Net Operational Profit -->
             <div class="bg-white p-5 rounded-xl border border-slate-200/90 border-t-4 border-t-indigo-600 shadow-2xs">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -321,7 +366,6 @@
             <span>Inventory Stock Pools / <span class="ml text-slate-600">നിലവിലെ മിൽ സ്റ്റോക്ക്</span></span>
           </h2>
           <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-            <!-- Raw Coconuts -->
             <div class="bg-white p-4 rounded-xl border border-slate-200/90 border-l-4 border-l-lime-600 shadow-2xs">
               <div class="flex items-start justify-between mb-2">
                 <div>
@@ -334,7 +378,6 @@
               <div class="text-[11px] text-slate-500 mt-1" id="kpi-stock-nuts-pcs">0 pcs • ₹0/kg</div>
             </div>
 
-            <!-- Dried Copra -->
             <div class="bg-white p-4 rounded-xl border border-slate-200/90 border-l-4 border-l-amber-500 shadow-2xs">
               <div class="flex items-start justify-between mb-2">
                 <div>
@@ -347,7 +390,6 @@
               <div class="text-[11px] text-slate-500 mt-1" id="kpi-copra-cost">₹0/kg</div>
             </div>
 
-            <!-- Bulk Tank Oil -->
             <div class="bg-white p-4 rounded-xl border border-slate-200/90 border-l-4 border-l-emerald-600 shadow-2xs">
               <div class="flex items-start justify-between mb-2">
                 <div>
@@ -360,7 +402,6 @@
               <div class="text-[11px] text-slate-500 mt-1">Loose oil / <span class="ml">ലൂസ് എണ്ണ</span></div>
             </div>
 
-            <!-- Packed SKUs -->
             <div class="bg-white p-4 rounded-xl border border-slate-200/90 border-l-4 border-l-blue-600 shadow-2xs">
               <div class="flex items-start justify-between mb-2">
                 <div>
@@ -373,7 +414,6 @@
               <div class="text-[11px] text-slate-500 mt-1" id="kpi-stock-packed-units">0 bottles / കുപ്പി</div>
             </div>
 
-            <!-- By-Products -->
             <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-xl border border-slate-200/90 border-l-4 border-l-purple-500 shadow-2xs">
               <div class="flex items-start justify-between mb-2">
                 <div>
@@ -390,7 +430,6 @@
 
         <!-- Recent Activity & Quick Alerts -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Recent Activity Feed -->
           <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5">
             <div class="flex items-center justify-between mb-4">
               <h3 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
@@ -399,12 +438,9 @@
               </h3>
               <span class="text-[11px] font-medium text-slate-400">Latest 8</span>
             </div>
-            <div id="dashboard-activity-feed" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </div>
+            <div id="dashboard-activity-feed" class="divide-y divide-slate-100"></div>
           </div>
 
-          <!-- Yield Benchmark & Unit Economics Card -->
           <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between">
             <div>
               <h3 class="font-bold text-slate-900 flex items-center gap-2 mb-3 text-sm">
@@ -464,7 +500,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Intake Form -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
             <h2 class="font-bold text-stone-900 mb-4 flex items-center gap-2 text-sm sm:text-base">
               <i data-lucide="plus-circle" class="w-4 h-4 text-piravi-600"></i>
@@ -518,7 +553,6 @@
                 </div>
               </div>
 
-              <!-- Granular Farmer Payment Status -->
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
                 <div class="grid grid-cols-2 gap-2.5">
                   <div>
@@ -543,7 +577,6 @@
                 </div>
               </div>
 
-              <!-- Live Calculation Box -->
               <div class="p-3 rounded-xl bg-piravi-50 border border-piravi-200 text-xs space-y-1">
                 <div class="flex justify-between">
                   <span class="text-stone-600">Avg Nut Weight / <span class="ml">ശരാശരി തൂക്കം</span>:</span>
@@ -565,7 +598,6 @@
             </form>
           </div>
 
-          <!-- Purchase Ledger Table with Filter -->
           <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col">
             <div class="p-4 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold text-stone-900 text-sm sm:text-base">Coconut Register / <span class="ml text-piravi-800">പച്ചത്തേങ്ങ പട്ടിക</span></h3>
@@ -587,9 +619,7 @@
                     <th class="py-3 px-3 text-center">Status & Pay / <span class="ml">നില</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-purchases" class="divide-y divide-stone-100 text-xs">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-purchases" class="divide-y divide-stone-100 text-xs"></tbody>
               </table>
             </div>
           </div>
@@ -597,7 +627,7 @@
       </section>
 
       <!-- =========================================================
-           TAB 3: BATCH PRODUCTION (QUICK 2-FIELD ENTRY + AUTO BY-PRODUCTS)
+           TAB 3: BATCH PRODUCTION
       ========================================================== -->
       <section id="tab-production" class="tab-section hidden space-y-6">
         <div>
@@ -606,7 +636,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- STAGE 1: QUICK COPRA DRYING (ONLY 2 MAIN INPUTS) -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-start justify-between gap-2 mb-4">
               <h2 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
@@ -617,7 +646,6 @@
             </div>
 
             <form id="form-drying" onsubmit="handleDryingSubmit(event)" class="space-y-3.5">
-              <!-- Only 2 Main Numbers Required -->
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-bold text-slate-800 mb-1">Raw Nuts (kg) / <span class="ml">പച്ചത്തേങ്ങ</span></label>
@@ -629,7 +657,6 @@
                 </div>
               </div>
 
-              <!-- Optional Advanced Fields (Includes Editable Nut Cost Rate for Full Transparency) -->
               <div>
                 <button type="button" onclick="toggleDryAdvanced()" class="text-[11px] font-semibold text-teal-700 hover:underline flex items-center gap-1">
                   <i data-lucide="sliders-horizontal" class="w-3 h-3 shrink-0"></i>
@@ -690,7 +717,6 @@
             </form>
           </div>
 
-          <!-- STAGE 2: QUICK OIL EXPELLING (ONLY 2 MAIN INPUTS) -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
             <div class="flex items-start justify-between gap-2 mb-4">
               <h2 class="font-bold text-stone-900 flex items-center gap-2 text-sm">
@@ -701,7 +727,6 @@
             </div>
 
             <form id="form-expelling" onsubmit="handleExpellingSubmit(event)" class="space-y-3.5">
-              <!-- Only 2 Main Numbers Required -->
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-bold text-stone-800 mb-1">Copra Used (kg) / <span class="ml">ആട്ടിയ കൊപ്ര</span></label>
@@ -713,7 +738,6 @@
                 </div>
               </div>
 
-              <!-- Optional Advanced Fields -->
               <div>
                 <button type="button" onclick="toggleExpAdvanced()" class="text-[11px] font-semibold text-piravi-800 hover:underline flex items-center gap-1">
                   <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
@@ -766,7 +790,6 @@
             </form>
           </div>
 
-          <!-- STAGE 3: TANK FILTRATION LOSS / ADJUSTMENT -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-start justify-between gap-2 mb-4">
@@ -798,7 +821,6 @@
           </div>
         </div>
 
-        <!-- Batch History Table -->
         <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
           <div class="p-4 border-b border-stone-100">
             <h3 class="font-bold text-stone-900 text-sm sm:text-base">Production Batch Log / <span class="ml text-piravi-800">ഉൽപ്പാദന ബാച്ച് രേഖകൾ</span></h3>
@@ -816,8 +838,7 @@
                   <th class="py-3 px-4 text-right">Unit Cost / <span class="ml">ചെലവ്</span></th>
                 </tr>
               </thead>
-              <tbody id="table-batches" class="divide-y divide-stone-100 text-xs">
-              </tbody>
+              <tbody id="table-batches" class="divide-y divide-stone-100 text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -835,7 +856,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Bottling / Packing Station -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm h-fit">
             <h2 class="font-bold text-stone-900 mb-1 flex items-center gap-2 text-sm sm:text-base">
               <i data-lucide="package-plus" class="w-4 h-4 text-piravi-600"></i>
@@ -846,9 +866,7 @@
             <form id="form-packing" onsubmit="handlePackingSubmit(event)" class="space-y-3.5">
               <div>
                 <label class="block text-xs font-semibold text-stone-700 mb-1">Select Bottle / Pack / <span class="ml">കുപ്പി / പായ്ക്ക് തിരഞ്ഞെടുക്കുക</span></label>
-                <select id="pack-sku-id" onchange="calcPackingPreview()" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white outline-none focus:ring-2 focus:ring-piravi-600">
-                  <!-- Populated dynamically -->
-                </select>
+                <select id="pack-sku-id" onchange="calcPackingPreview()" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white outline-none focus:ring-2 focus:ring-piravi-600"></select>
               </div>
 
               <div class="grid grid-cols-2 gap-3">
@@ -879,7 +897,6 @@
             </form>
           </div>
 
-          <!-- Live SKU & Stock Table -->
           <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-stone-100 flex items-center justify-between">
               <h3 class="font-bold text-stone-900 text-sm sm:text-base">Finished Goods & By-Products / <span class="ml text-piravi-800">വിൽപ്പന സ്റ്റോക്കും വിലയും</span></h3>
@@ -896,15 +913,12 @@
                     <th class="py-3 px-4 text-right">Margin / <span class="ml">ലാഭം</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-skus" class="divide-y divide-stone-100 text-xs sm:text-sm">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-skus" class="divide-y divide-stone-100 text-xs sm:text-sm"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Packaging & Consumables Stock Tracker -->
         <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <div>
@@ -912,14 +926,12 @@
               <p class="text-xs text-stone-500">Automatically deducts when you bottle oil. Add new stock when delivered / <span class="ml">പുതിയ കുപ്പികൾ വരുമ്പോൾ എണ്ണം ചേർക്കുക</span>.</p>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="packaging-materials-grid">
-            <!-- Populated by JS -->
-          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="packaging-materials-grid"></div>
         </div>
       </section>
 
       <!-- =========================================================
-           TAB 5: SALES, NON-GST BILLING & PAYMENT TRACKING (PAID / PARTIAL / UNPAID)
+           TAB 5: SALES, NON-GST BILLING & PAYMENT TRACKING
       ========================================================== -->
       <section id="tab-sales" class="tab-section hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -927,7 +939,6 @@
             <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Sales, Billing & Collections / <span class="ml text-piravi-800">വിൽപ്പന, ബിൽ & പിരിവ്</span></h1>
             <p class="text-xs sm:text-sm text-stone-500">Create Non-GST Bills, log Partial/Full collections & track Unpaid dues / <span class="ml">മുഴുവൻ ലഭിച്ചതും, ഭാഗികമായി ലഭിച്ചതും, കടം ബാക്കിയും</span></p>
           </div>
-          <!-- Summary Chips -->
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold" id="sales-chip-paid">Paid: 0</span>
             <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold" id="sales-chip-partial">Partial: 0</span>
@@ -936,7 +947,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Invoice / Estimate Builder (6 cols) -->
           <div class="lg:col-span-6 bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-4 h-fit">
             <div class="flex items-center justify-between border-b border-stone-100 pb-3">
               <h2 class="font-bold text-stone-900 flex items-center gap-2 text-sm sm:text-base">
@@ -965,15 +975,12 @@
               </div>
             </div>
 
-            <!-- Add Line Item Bar -->
             <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-3">
               <div class="text-xs font-bold text-stone-800">Add Products / <span class="ml text-piravi-900">സാധനങ്ങൾ ബില്ലിലേക്ക് ചേർക്കുക</span></div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                 <div class="sm:col-span-5">
                   <label class="block text-[11px] font-semibold text-stone-600 mb-1">Item / <span class="ml">ഉൽപ്പന്നം</span></label>
-                  <select id="sale-item-select" onchange="onSaleItemChange()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white outline-none">
-                    <!-- Populated dynamically -->
-                  </select>
+                  <select id="sale-item-select" onchange="onSaleItemChange()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white outline-none"></select>
                 </div>
                 <div class="sm:col-span-3">
                   <label class="block text-[11px] font-semibold text-stone-600 mb-1">Qty / <span class="ml">അളവ്</span></label>
@@ -990,7 +997,6 @@
                 </div>
               </div>
 
-              <!-- Live Margin Guard Banner -->
               <div id="sale-margin-guard-banner" class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-[11px]">
                 <div>
                   <span class="text-stone-500">Cost (<span class="ml">ചെലവ്</span>): </span>
@@ -1012,7 +1018,6 @@
               </div>
             </div>
 
-            <!-- Cart Table -->
             <div class="border border-stone-200 rounded-xl overflow-hidden">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -1030,7 +1035,6 @@
               </table>
             </div>
 
-            <!-- Payment Status (Paid / Partial / Unpaid) & Totals -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div class="space-y-2.5 bg-stone-50 p-3 rounded-xl border border-stone-200">
                 <div>
@@ -1096,7 +1100,6 @@
             </button>
           </div>
 
-          <!-- Sales & Payment Status Ledger (6 cols) -->
           <div class="lg:col-span-6 bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
               <div>
@@ -1111,15 +1114,13 @@
               </div>
             </div>
 
-            <div id="sales-ledger-cards" class="divide-y divide-stone-100 overflow-y-auto max-h-[640px] mt-2">
-              <!-- Populated by JS -->
-            </div>
+            <div id="sales-ledger-cards" class="divide-y divide-stone-100 overflow-y-auto max-h-[640px] mt-2"></div>
           </div>
         </div>
       </section>
 
       <!-- =========================================================
-           TAB 6: CUSTOMERS & FARMERS MASTER LEDGER (PARTIES)
+           TAB 6: CUSTOMERS & FARMERS MASTER LEDGER
       ========================================================== -->
       <section id="tab-parties" class="tab-section hidden space-y-6">
         <div>
@@ -1128,7 +1129,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Customers Summary -->
           <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
             <div class="p-4 bg-amber-50/60 border-b border-amber-200/70 flex items-center justify-between">
               <h2 class="font-bold text-stone-900 text-sm sm:text-base flex items-center gap-2">
@@ -1147,14 +1147,11 @@
                     <th class="py-2.5 px-4 text-right">Pending / <span class="ml">ബാക്കി</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-party-customers" class="divide-y divide-stone-100 text-xs">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-party-customers" class="divide-y divide-stone-100 text-xs"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Farmers Summary -->
           <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
             <div class="p-4 bg-red-50/60 border-b border-red-200/70 flex items-center justify-between">
               <h2 class="font-bold text-stone-900 text-sm sm:text-base flex items-center gap-2">
@@ -1173,9 +1170,7 @@
                     <th class="py-2.5 px-4 text-right">Payable / <span class="ml">കൊടുക്കാനുള്ളത്</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-party-farmers" class="divide-y divide-stone-100 text-xs">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-party-farmers" class="divide-y divide-stone-100 text-xs"></tbody>
               </table>
             </div>
           </div>
@@ -1193,9 +1188,7 @@
           </div>
         </div>
 
-        <!-- Top 3 Modules: Expense Entry | Partner Cash Closing | Owner Capital -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- 1. Expense Entry -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
             <h2 class="font-bold text-stone-900 mb-4 flex items-center gap-2 text-sm sm:text-base">
               <i data-lucide="minus-circle" class="w-4 h-4 text-red-600"></i>
@@ -1240,7 +1233,6 @@
             </form>
           </div>
 
-          <!-- 2. Daily Partner Cash Closing Audit -->
           <div class="bg-white p-5 rounded-2xl border-2 border-piravi-600/30 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-start justify-between gap-2 mb-2">
@@ -1275,7 +1267,6 @@
             </div>
           </div>
 
-          <!-- 3. Owner Capital / Investment Ledger -->
           <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col justify-between">
             <div>
               <h2 class="font-bold text-stone-900 mb-2 flex items-center gap-2 text-sm sm:text-base">
@@ -1296,12 +1287,7 @@
                 <div class="grid grid-cols-2 gap-2">
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-700 mb-1">Partner / <span class="ml">പാർട്ണർ</span></label>
-                    <select id="cap-partner" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white font-semibold outline-none">
-                      <option value="Partner 1 (Abu Dhabi)">Partner 1 (Abu Dhabi)</option>
-                      <option value="Partner 2 (Kadampuzha)">Partner 2 (Kadampuzha)</option>
-                      <option value="Partner 3">Partner 3</option>
-                      <option value="Partner 4">Partner 4</option>
-                    </select>
+                    <select id="cap-partner" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white font-semibold outline-none"></select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-700 mb-1">Amount (₹) / <span class="ml">തുക</span></label>
@@ -1351,27 +1337,21 @@
                   <th class="py-2.5 px-4 text-right">Net Profit Share / <span class="ml">ലാഭ വിഹിത തുക</span></th>
                 </tr>
               </thead>
-              <tbody id="table-four-partners" class="divide-y divide-stone-100 text-xs sm:text-sm">
-                <!-- Populated by JS -->
-              </tbody>
+              <tbody id="table-four-partners" class="divide-y divide-stone-100 text-xs sm:text-sm"></tbody>
             </table>
           </div>
         </div>
 
         <!-- Profit & Loss Statement + Audit History -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Automated P&L Statement -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2 text-sm sm:text-base">
               <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
               <span>Profit & Loss / <span class="ml text-emerald-800">ലാഭനഷ്ട കണക്ക്</span></span>
             </h3>
-            <div class="space-y-2.5 text-sm" id="pnl-statement-box">
-              <!-- Populated by JS -->
-            </div>
+            <div class="space-y-2.5 text-sm" id="pnl-statement-box"></div>
           </div>
 
-          <!-- Daily Cash Audit Log Table -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2 text-sm sm:text-base">
               <i data-lucide="clipboard-check" class="w-4 h-4 text-blue-600"></i>
@@ -1387,9 +1367,7 @@
                     <th class="py-2.5 px-3 text-right">Diff / <span class="ml">വ്യത്യാസം</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-cash-audits" class="divide-y divide-slate-100 text-xs">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-cash-audits" class="divide-y divide-slate-100 text-xs"></tbody>
               </table>
             </div>
           </div>
@@ -1417,9 +1395,7 @@
                   <th class="py-2.5 px-3 text-right">Amount / <span class="ml">തുക</span></th>
                 </tr>
               </thead>
-              <tbody id="table-expenses-capital" class="divide-y divide-slate-100 text-xs">
-                <!-- Populated by JS -->
-              </tbody>
+              <tbody id="table-expenses-capital" class="divide-y divide-slate-100 text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -1442,12 +1418,8 @@
             </div>
           </div>
 
-          <!-- Live Month-End Checklist & Summary -->
-          <div id="month-close-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-            <!-- Populated by JS -->
-          </div>
+          <div id="month-close-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3"></div>
 
-          <!-- Closed Months Archive Table -->
           <div>
             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Closed Monthly Statements / <span class="ml text-slate-600">ക്ലോസ് ചെയ്ത മാസങ്ങളുടെ രേഖകൾ</span></h4>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1462,9 +1434,7 @@
                     <th class="py-2.5 px-3 text-right">Cash + Bank / <span class="ml">ബാലൻസ്</span></th>
                   </tr>
                 </thead>
-                <tbody id="table-monthly-closings" class="divide-y divide-slate-100 text-xs">
-                  <!-- Populated by JS -->
-                </tbody>
+                <tbody id="table-monthly-closings" class="divide-y divide-slate-100 text-xs"></tbody>
               </table>
             </div>
           </div>
@@ -1507,7 +1477,7 @@
   </nav>
 
   <!-- =========================================================
-       MODAL: PARTIAL / FULL PAYMENT SETTLEMENT MODAL (SALES & FARMERS)
+       MODAL 1: PARTIAL / FULL PAYMENT SETTLEMENT MODAL
   ========================================================== -->
   <div id="payment-settle-modal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
@@ -1556,11 +1526,9 @@
           <input type="text" id="settle-input-note" placeholder="Part payment via GPay / ഭാഗികമായി ലഭിച്ചു" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs outline-none" />
         </div>
 
-        <!-- Payment History Log for this Bill -->
         <div>
           <div class="text-[11px] font-bold text-stone-500 uppercase mb-1.5">Payment History / <span class="ml">മുൻ ഇടപാടുകൾ</span></div>
-          <div id="settle-history-list" class="max-h-28 overflow-y-auto divide-y divide-stone-100 border border-stone-200 rounded-xl px-3 py-1 text-xs bg-stone-50">
-          </div>
+          <div id="settle-history-list" class="max-h-28 overflow-y-auto divide-y divide-stone-100 border border-stone-200 rounded-xl px-3 py-1 text-xs bg-stone-50"></div>
         </div>
 
         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-piravi-700 hover:bg-piravi-800 text-white font-bold text-sm shadow-sm transition">
@@ -1571,21 +1539,35 @@
   </div>
 
   <!-- =========================================================
-       MODAL 2: FIREBASE CONFIGURATION & DEMO DATA CONTROLS
+       MODAL 2: FIREBASE CONFIGURATION, PIN CHANGE & DEMO CONTROLS
   ========================================================== -->
   <div id="config-modal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 bg-piravi-950 text-white flex items-center justify-between">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 bg-piravi-950 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <i data-lucide="cloud-cog" class="w-5 h-5 text-emerald-400"></i>
-          <h3 class="font-bold text-base">Firebase Cloud Setup / <span class="ml text-emerald-300">ഫയർബേസ് സെറ്റപ്പ്</span></h3>
+          <h3 class="font-bold text-base">Cloud & 4-Digit PIN Setup / <span class="ml text-emerald-300">സെറ്റപ്പ്</span></h3>
         </div>
         <button onclick="closeConfigModal()" class="p-1 rounded-lg hover:bg-piravi-800 text-stone-300">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="p-5 space-y-4 text-sm">
+      <div class="p-5 space-y-4 text-sm overflow-y-auto">
+        <!-- Change 4-Digit App PIN -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-teal-700"></i>
+            <span>App Access 4-Digit PIN / <span class="ml text-teal-800">4-അക്ക പിൻ മാറ്റാൻ</span></span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="new-pin-input" maxlength="4" pattern="\d{4}" inputmode="numeric" placeholder="e.g. 2026" class="w-32 px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm font-bold text-center tracking-widest outline-none focus:ring-2 focus:ring-teal-600" />
+            <button type="button" onclick="saveNewAppPin()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Update PIN / <span class="ml font-normal">പിൻ മാറ്റുക</span>
+            </button>
+          </div>
+        </div>
+
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
           <p class="font-bold">Abu Dhabi ↔ Kadampuzha Live Sync / <span class="ml">തത്സമയ ഡാറ്റാ സിങ്ക്</span>:</p>
           <p>Paste your Firebase Config JSON below so both Kadampuzha plant and Abu Dhabi see live stock & cash updates.</p>
@@ -1593,7 +1575,7 @@
 
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">Firebase Config JSON</label>
-          <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey": "AIza...", "authDomain": "piravi-erp.firebaseapp.com", "projectId": "piravi-erp", ...}' class="w-full p-3 rounded-xl border border-stone-300 font-mono text-xs focus:ring-2 focus:ring-piravi-600 outline-none"></textarea>
+          <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "AIza...", "authDomain": "piravi-erp.firebaseapp.com", "projectId": "piravi-erp", ...}' class="w-full p-3 rounded-xl border border-stone-300 font-mono text-xs focus:ring-2 focus:ring-piravi-600 outline-none"></textarea>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2.5">
@@ -1717,12 +1699,13 @@
   ========================================================== -->
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'piravi-coconut-mill-erp';
     const STORAGE_KEY = 'piravi_erp_state_bilingual_v2';
     const FB_CONFIG_KEY = 'piravi_firebase_config_v1';
+    const PIN_STORAGE_KEY = 'piravi_erp_pin_v1';
 
     let db = null;
     let auth = null;
@@ -1733,7 +1716,91 @@
     let saleCart = [];
     let salesFilter = 'ALL';
     let purchaseFilter = 'ALL';
-    let activeSettlementContext = null; // { type: 'sale' | 'purchase', id: string }
+    let activeSettlementContext = null;
+    let enteredPin = '';
+
+    // =========================================================
+    // 4-DIGIT PIN LOCK ENGINE
+    // =========================================================
+    function getActivePin() {
+      if (appState && appState.appPin && /^\d{4}$/.test(String(appState.appPin))) {
+        return String(appState.appPin);
+      }
+      return localStorage.getItem(PIN_STORAGE_KEY) || '2026';
+    }
+
+    function updatePinDotsUI() {
+      const dots = document.querySelectorAll('#pin-dots span');
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-teal-600 bg-teal-600 scale-110 transition-all';
+        } else {
+          dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent transition-all';
+        }
+      });
+    }
+
+    window.pressPinDigit = function(digit) {
+      if (enteredPin.length >= 4) return;
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      enteredPin += digit;
+      updatePinDotsUI();
+
+      if (enteredPin.length === 4) {
+        const expected = getActivePin();
+        if (enteredPin === expected) {
+          sessionStorage.setItem('piravi_pin_unlocked', '1');
+          document.getElementById('pin-lock-overlay').classList.add('hidden');
+          enteredPin = '';
+          updatePinDotsUI();
+        } else {
+          document.getElementById('pin-error-msg').classList.remove('hidden');
+          setTimeout(() => {
+            enteredPin = '';
+            updatePinDotsUI();
+          }, 400);
+        }
+      }
+    };
+
+    window.clearPinInput = function() {
+      enteredPin = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      updatePinDotsUI();
+    };
+
+    window.backspacePin = function() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDotsUI();
+    };
+
+    window.lockApp = function() {
+      sessionStorage.removeItem('piravi_pin_unlocked');
+      enteredPin = '';
+      updatePinDotsUI();
+      document.getElementById('pin-lock-overlay').classList.remove('hidden');
+    };
+
+    window.saveNewAppPin = async function() {
+      const val = document.getElementById('new-pin-input').value.trim();
+      if (!/^\d{4}$/.test(val)) {
+        showToast('Enter exactly 4 numbers / 4 അക്കങ്ങൾ മാത്രം നൽകുക', 'error');
+        return;
+      }
+      localStorage.setItem(PIN_STORAGE_KEY, val);
+      appState.appPin = val;
+      await persistState();
+      showToast(`4-Digit PIN updated to ${val}! / പുതിയ പിൻ സേവ് ചെയ്തു!`, 'success');
+    };
+
+    // Keyboard support for PIN screen
+    window.addEventListener('keydown', (e) => {
+      const overlay = document.getElementById('pin-lock-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      if (/^\d$/.test(e.key)) pressPinDigit(e.key);
+      else if (e.key === 'Backspace') backspacePin();
+      else if (e.key === 'Escape') clearPinInput();
+    });
 
     // Default Bilingual SKUs
     function getDefaultSkus(withSampleStock = true) {
@@ -1749,10 +1816,10 @@
       ];
     }
 
-    // Default realistic Kerala Mill Demo State
     function getDefaultDemoState() {
       const today = new Date().toISOString().split('T')[0];
       return {
+        appPin: '2026',
         stock: {
           rawNutsKg: 520,
           rawNutsPcs: 1060,
@@ -1963,6 +2030,7 @@
 
     function getEmptyState() {
       return {
+        appPin: getActivePin(),
         stock: {
           rawNutsKg: 0,
           rawNutsPcs: 0,
@@ -2002,7 +2070,6 @@
 
     let appState = getDefaultDemoState();
 
-    // Helper: Get Payment Status ('Paid' | 'Partial' | 'Unpaid')
     function getPaymentStatus(total, paid) {
       const t = Number(total || 0);
       const p = Number(paid || 0);
@@ -2055,22 +2122,20 @@
       } else {
         appState = getDefaultDemoState();
       }
+      document.getElementById('new-pin-input').value = getActivePin();
       updateDbStatusUI(false);
       renderAll();
     }
 
-    async function connectToFirestore(configObj, email = '', password = '') {
+    async function connectToFirestore(configObj) {
       try {
         const app = getApps().length ? getApps()[0] : initializeApp(configObj);
         auth = getAuth(app);
         db = getFirestore(app);
 
-        if (email && password) {
-          await signInWithEmailAndPassword(auth, email, password);
-        } else if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          // Wait for existing persisted Email/Password session before falling back to anonymous
           await new Promise((resolve) => {
             const unsub = onAuthStateChanged(auth, (u) => {
               unsub();
@@ -2089,9 +2154,11 @@
         unsubscribeSnapshot = onSnapshot(stateDocRef, async (snap) => {
           if (snap.exists()) {
             appState = snap.data();
+            if (appState.appPin) localStorage.setItem(PIN_STORAGE_KEY, String(appState.appPin));
           } else {
             await setDoc(stateDocRef, appState);
           }
+          document.getElementById('new-pin-input').value = getActivePin();
           isFirebaseLive = true;
           updateDbStatusUI(true);
           renderAll();
@@ -2129,7 +2196,7 @@
     }
 
     // =========================================================
-    // FINANCIAL LEDGER CALCULATORS (USING EXACT PAYMENT HISTORIES)
+    // FINANCIAL LEDGER CALCULATORS
     // =========================================================
     function computeFinancials() {
       let pettyCash = 0;
@@ -2142,7 +2209,6 @@
         else bankBalance += Number(c.amount || 0);
       });
 
-      // Purchases (sum actual paymentHistory outflows)
       let totalPurchaseCost = 0;
       let farmerPayableDue = 0;
       let purUnpaidCount = 0;
@@ -2170,7 +2236,6 @@
         }
       });
 
-      // Sales (sum actual paymentHistory inflows)
       let totalRevenue = 0;
       let creditDue = 0;
       let salePaidCount = 0;
@@ -2250,11 +2315,8 @@
     window.onPurchasePayStatusChange = function() {
       const st = document.getElementById('pur-pay-status').value;
       const partialBox = document.getElementById('pur-partial-box');
-      if (st === 'Partial') {
-        partialBox.classList.remove('hidden');
-      } else {
-        partialBox.classList.add('hidden');
-      }
+      if (st === 'Partial') partialBox.classList.remove('hidden');
+      else partialBox.classList.add('hidden');
       calcPurchasePreview();
     };
 
@@ -2407,6 +2469,13 @@
 
       const yieldPct = (outCopra / inKg) * 100;
       const copraUnitCost = Math.max(0, ((inKg * nutCostRate) + dryCost - (outShells * shellRate)) / outCopra);
+
+      const prevRawKg = Number(appState.stock.rawNutsKg || 0);
+      const ratio = prevRawKg > 0 ? Math.max(0, (prevRawKg - inKg) / prevRawKg) : 0;
+      appState.stock.rawNutsKg = Number(Math.max(0, prevRawKg - inKg).toFixed(2));
+      appState.stock.rawNutsPcs = Math.round(Number(appState.stock.rawNutsPcs || 0) * ratio);
+
+      const oldCopra = Number(appState.stock.copraKg || 0);
       const oldCopraCost = Number(appState.stock.copraAvgCostPerKg || copraUnitCost);
       const newCopraTotal = oldCopra + outCopra;
       appState.stock.copraAvgCostPerKg = Number((((oldCopra * oldCopraCost) + (outCopra * copraUnitCost)) / newCopraTotal).toFixed(2));
@@ -2436,7 +2505,6 @@
 
     window.onExpellingMainInput = function() {
       const copraKg = Number(document.getElementById('exp-copra-kg').value || 0);
-      // Auto-estimate standard Kerala benchmarks: ~31% punnack, ~1.5% sediment, ~₹4.40/kg expeller cost
       document.getElementById('exp-punnack-kg').value = copraKg > 0 ? Number((copraKg * 0.31).toFixed(1)) : '';
       document.getElementById('exp-sediment-kg').value = copraKg > 0 ? Number((copraKg * 0.015).toFixed(1)) : 0;
       document.getElementById('exp-cost').value = copraKg > 0 ? Math.round(copraKg * 4.4) : 0;
@@ -2558,7 +2626,6 @@
       sku.stock = Number(sku.stock || 0) + qty;
       sku.packCost = matCost;
 
-      // Deduct empty bottles/pouches & labels if tracked
       if (appState.packaging && sku.pkgKey && appState.packaging[sku.pkgKey]) {
         appState.packaging[sku.pkgKey].stock = Math.max(0, appState.packaging[sku.pkgKey].stock - qty);
       }
@@ -2831,7 +2898,7 @@
     };
 
     // =========================================================
-    // UNIVERSAL PARTIAL / FULL SETTLEMENT MODAL (SALES & FARMERS)
+    // UNIVERSAL PARTIAL / FULL SETTLEMENT MODAL
     // =========================================================
     window.openSettleModal = function(type, id) {
       activeSettlementContext = { type, id };
@@ -3042,13 +3109,6 @@
     // =========================================================
     // RECEIPT MODAL & WHATSAPP SHARE
     // =========================================================
-    function formatPaymentModeBilingual(mode) {
-      if (mode === 'Cash') return 'Cash / ക്യാഷ്';
-      if (mode === 'UPI / GPay' || mode === 'UPI/Bank') return 'UPI / യുപിഐ';
-      if (mode === 'Credit') return 'Credit / കടം (ബാക്കി)';
-      return mode;
-    }
-
     window.openReceiptModal = function(saleObj) {
       activeReceipt = saleObj;
       const paid = Number(saleObj.paidAmount || 0);
@@ -3108,7 +3168,6 @@
       const fin = computeFinancials();
       const s = appState.stock;
 
-      // 1. Dashboard KPIs
       document.getElementById('kpi-petty-cash').textContent = `₹${fin.pettyCash.toLocaleString('en-IN')}`;
       document.getElementById('kpi-bank-inline').innerHTML = `Bank / <span class="ml">ബാങ്ക്</span>: ₹${fin.bankBalance.toLocaleString('en-IN')}`;
       document.getElementById('kpi-credit-due').textContent = `₹${fin.creditDue.toLocaleString('en-IN')}`;
@@ -3122,7 +3181,6 @@
       netEl.className = `mt-3 text-2xl sm:text-3xl font-extrabold font-mono ${fin.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
       document.getElementById('kpi-total-revenue-sub').innerHTML = `Sales / <span class="ml">വിൽപ്പന</span>: ₹${fin.totalRevenue.toLocaleString('en-IN')}`;
 
-      // Stock Pools
       document.getElementById('kpi-stock-nuts-kg').textContent = `${s.rawNutsKg} kg`;
       document.getElementById('kpi-stock-nuts-pcs').textContent = `${s.rawNutsPcs} pcs • ₹${Number(s.rawAvgCostPerKg || 0).toFixed(1)}/kg`;
       document.getElementById('kpi-stock-copra').textContent = `${s.copraKg} kg`;
@@ -3142,7 +3200,6 @@
       document.getElementById('kpi-stock-punnack').innerHTML = `${s.punnackKg} kg <span class="ml text-xs">പിണ്ണാക്ക്</span>`;
       document.getElementById('kpi-stock-shells').innerHTML = `${s.shellsKg} kg <span class="ml">ചിരട്ട</span> • ${s.huskPcs || 0} <span class="ml">തൊണ്ട്</span>`;
 
-      // Benchmarks
       const dryBatches = appState.batches.filter(b => b.stage.includes('Copra'));
       const oilBatches = appState.batches.filter(b => b.stage.includes('Oil'));
       const avgDryYield = dryBatches.length ? (dryBatches.reduce((a, b) => a + b.yieldPct, 0) / dryBatches.length) : 32.0;
@@ -3157,7 +3214,6 @@
       document.getElementById('bench-breakeven').textContent = `₹${beCost.toFixed(2)}/L`;
       document.getElementById('bench-min-wholesale').textContent = `₹${(beCost * 1.12).toFixed(0)}/L`;
 
-      // Activity Feed
       const actFeed = document.getElementById('dashboard-activity-feed');
       if (!appState.activities.length) {
         actFeed.innerHTML = `<p class="py-6 text-center text-xs text-stone-400">No activity yet / <span class="ml">പ്രവർത്തനങ്ങളൊന്നുമില്ല</span></p>`;
@@ -3177,7 +3233,6 @@
         `).join('');
       }
 
-      // 2. Purchases Table & Farmer Payables
       document.getElementById('pur-header-due').textContent = `₹${fin.farmerPayableDue.toLocaleString('en-IN')}`;
       const filteredPurchases = appState.purchases.filter(p => {
         if (purchaseFilter === 'ALL') return true;
@@ -3219,7 +3274,6 @@
           }).join('')
         : `<tr><td colspan="5" class="py-8 text-center text-stone-400 text-xs">No matching coconut purchases / <span class="ml">രേഖകളൊന്നുമില്ല</span></td></tr>`;
 
-      // 3. Production Availability & Batch History
       document.getElementById('prod-avail-nuts').textContent = `${s.rawNutsKg} kg`;
       document.getElementById('prod-avail-copra').textContent = `${s.copraKg} kg`;
       document.getElementById('prod-avail-tank').textContent = `${s.bulkOilLiters} L`;
@@ -3246,7 +3300,6 @@
           `).join('')
         : `<tr><td colspan="7" class="py-8 text-center text-stone-400 text-xs">No batches run yet / <span class="ml">ബാച്ചുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല</span></td></tr>`;
 
-      // 4. Inventory, SKUs & Packaging Materials
       document.getElementById('inv-avail-bulk').textContent = `${s.bulkOilLiters} L`;
       const packSelect = document.getElementById('pack-sku-id');
       const currentPackVal = packSelect.value;
@@ -3263,7 +3316,6 @@
         const cost = getLiveSkuBreakEven(sku);
         const marginPct = sku.price > 0 ? (((sku.price - cost) / sku.price) * 100) : 0;
 
-        // Purposeful color tag per product type for quick visual scanning
         let badgeStyle = 'bg-blue-50 text-blue-700 border-blue-200';
         let badgeLabel = 'Bottle / കുപ്പി';
         if (sku.id.includes('pouch')) {
@@ -3299,7 +3351,6 @@
         `;
       }).join('');
 
-      // Render Packaging Materials Grid
       const pkgObj = appState.packaging || {};
       document.getElementById('packaging-materials-grid').innerHTML = Object.entries(pkgObj).map(([key, item]) => {
         const isLow = item.stock <= item.minAlert;
@@ -3322,7 +3373,6 @@
         `;
       }).join('');
 
-      // 5. Sales Dropdown & Payment Status Cards
       document.getElementById('sales-chip-paid').textContent = `Paid / ലഭിച്ചു: ${fin.salePaidCount}`;
       document.getElementById('sales-chip-partial').textContent = `Partial / ഭാഗികം: ${fin.salePartialCount}`;
       document.getElementById('sales-chip-unpaid').textContent = `Unpaid / കടം: ${fin.saleUnpaidCount}`;
@@ -3383,7 +3433,6 @@
           }).join('')
         : `<p class="text-xs text-stone-400 text-center py-8">No bills in this category / <span class="ml">ബില്ലുകളൊന്നുമില്ല</span></p>`;
 
-      // 6. Parties Master Ledger (Customers & Farmers)
       const custMap = {};
       appState.sales.forEach(sl => {
         const key = sl.customer || 'Walk-in';
@@ -3436,11 +3485,9 @@
           `).join('')
         : `<tr><td colspan="4" class="py-6 text-center text-stone-400">No farmers yet</td></tr>`;
 
-      // 7. Accounting, Cash Audit & P&L
       document.getElementById('audit-expected-cash').textContent = `₹${fin.pettyCash.toLocaleString('en-IN')}`;
       document.getElementById('capital-total-display').textContent = `₹${fin.totalCapital.toLocaleString('en-IN')}`;
 
-      // 4 Partners Table & Dropdown Sync
       const partnersList = Array.isArray(appState.partners) && appState.partners.length === 4
         ? appState.partners
         : [
@@ -3606,7 +3653,6 @@
 
       const monthNetProfit = (monthSales - monthCOGS) - monthExpenses;
 
-      // Current physical stock valuation
       const st = appState.stock;
       let packedVal = 0;
       (appState.skus || []).forEach(sku => {
@@ -3773,6 +3819,7 @@
     }
 
     window.openConfigModal = function() {
+      document.getElementById('new-pin-input').value = getActivePin();
       document.getElementById('config-modal').classList.remove('hidden');
     };
 
@@ -3830,6 +3877,9 @@
 
     // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem('piravi_pin_unlocked') === '1') {
+        document.getElementById('pin-lock-overlay').classList.add('hidden');
+      }
       initStorageEngine();
     });
   </script>

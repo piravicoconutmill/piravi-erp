@@ -546,17 +546,24 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Net Weight (kg) / <span class="ml">തൂക്കം (കിലോ)</span></label>
-                  <input type="number" id="pur-weight" step="0.1" min="1" placeholder="e.g. 580" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                  <input type="number" id="pur-weight" step="any" min="0" placeholder="e.g. 580" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label class="block text-xs font-semibold text-stone-700 mb-1">Rate per kg (₹) / <span class="ml">കിലോ വില</span></label>
-                  <input type="number" id="pur-rate" step="0.1" min="1" placeholder="e.g. 52" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                  <label class="block text-xs font-semibold text-stone-700 mb-1">Rate Type / <span class="ml">നിരക്ക്</span></label>
+                  <select id="pur-rate-type" onchange="updatePurchasePreview()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white font-semibold outline-none">
+                    <option value="kg">Per kg / കിലോ</option>
+                    <option value="piece">Per Piece / എണ്ണം</option>
+                  </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-stone-700 mb-1">Transport / Unloading (₹)</label>
-                  <input type="number" id="pur-transport" step="1" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                  <label class="block text-xs font-semibold text-stone-700 mb-1" id="pur-rate-label">Rate (₹) / <span class="ml">വില</span></label>
+                  <input type="number" id="pur-rate" step="any" min="0.001" placeholder="e.g. 52" required class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-stone-700 mb-1">Transport (₹)</label>
+                  <input type="number" id="pur-transport" step="any" min="0" value="0" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
                 </div>
               </div>
 
@@ -647,11 +654,11 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Raw Nuts (kg) / <span class="ml">പച്ചത്തേങ്ങ</span></label>
-                  <input type="number" id="dry-input" step="0.1" min="1" placeholder="465" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
+                  <input type="number" id="dry-input" step="any" min="0.1" placeholder="465" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Copra Got (kg) / <span class="ml">ലഭിച്ച കൊപ്ര</span></label>
-                  <input type="number" id="dry-output" step="0.1" min="0.5" placeholder="139" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
+                  <input type="number" id="dry-output" step="any" min="0.1" placeholder="139" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
                 </div>
               </div>
 
@@ -668,17 +675,17 @@
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-600 mb-1">Nut Rate (₹/kg) / <span class="ml">തേങ്ങ വില</span></label>
-                    <input type="number" id="dry-nut-rate" step="0.1" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                    <input type="number" id="dry-nut-rate" step="any" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-600 mb-1">Shells (kg) / <span class="ml">ചിരട്ട (25%)</span></label>
-                    <input type="number" id="dry-shells" step="0.1" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                    <input type="number" id="dry-shells" step="any" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-600 mb-1">Extra Batch Cost (₹, Optional)</label>
-                    <input type="number" id="dry-cost" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                    <input type="number" id="dry-cost" step="any" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                 </div>
               </div>
@@ -722,11 +729,11 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Copra Used (kg) / <span class="ml">ആട്ടിയ കൊപ്ര</span></label>
-                  <input type="number" id="exp-input" step="0.1" min="1" placeholder="147.5" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
+                  <input type="number" id="exp-input" step="any" min="0.1" placeholder="147.5" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Pure Oil Got (L) / <span class="ml">ലഭിച്ച വെളിച്ചെണ്ണ</span></label>
-                  <input type="number" id="exp-oil" step="0.1" min="0.5" placeholder="100" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
+                  <input type="number" id="exp-oil" step="any" min="0.1" placeholder="100" required class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-base font-bold num-mono outline-none focus:ring-2 focus:ring-piravi-600" />
                 </div>
               </div>
 
@@ -743,34 +750,12 @@
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-600 mb-1">Punnack (kg) / <span class="ml">പിണ്ണാക്ക് (32%)</span></label>
-                    <input type="number" id="exp-punnack" step="0.1" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                    <input type="number" id="exp-punnack" step="any" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-stone-600 mb-1">Extra Batch Cost (₹, Optional) / <span class="ml">അധിക ചെലവ്</span></label>
-                  <input type="number" id="exp-cost" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
-                </div>
-              </div>
-
-              <!-- Optional Advanced Override Toggle -->
-              <button type="button" onclick="toggleAdvancedBlock('exp-advanced-fields')" class="text-xs font-semibold text-piravi-700 hover:underline flex items-center gap-1">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span>Edit Date, Punnack & Labor (Optional) / <span class="ml">പിണ്ണാക്ക് & കൂലി മാറ്റാൻ</span></span>
-              </button>
-              <div id="exp-advanced-fields" class="hidden space-y-2.5 p-3 rounded-xl bg-stone-50 border border-stone-200">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] font-semibold text-stone-600 mb-1">Batch Date / <span class="ml">തീയതി</span></label>
-                    <input type="date" id="exp-date" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-stone-600 mb-1">Punnack (kg) / <span class="ml">പിണ്ണാക്ക് (32%)</span></label>
-                    <input type="number" id="exp-punnack" step="0.1" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Expeller Power & Labor (₹) / <span class="ml">ചെലവ്</span></label>
-                  <input type="number" id="exp-cost" min="0" value="350" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                  <input type="number" id="exp-cost" step="any" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                 </div>
               </div>
 
@@ -985,23 +970,29 @@
             </div>
 
             <!-- Add Line Item Controls -->
-            <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-              <div class="sm:col-span-5">
-                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Item / <span class="ml">ഉൽപ്പന്നം</span></label>
-                <select id="sale-item-select" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white outline-none"></select>
+            <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-5">
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Item / <span class="ml">ഉൽപ്പന്നം</span></label>
+                  <select id="sale-item-select" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white outline-none"></select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Qty / <span class="ml">അളവ്</span></label>
+                  <input type="number" id="sale-item-qty" min="0.01" step="any" value="1" oninput="updateSaleLinePreview()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs num-mono bg-white outline-none" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[11px] font-semibold text-stone-600 mb-1">Rate (₹) / <span class="ml">വില</span></label>
+                  <input type="number" id="sale-item-rate" min="0.01" step="any" oninput="updateSaleLinePreview()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs num-mono bg-white outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" onclick="addSaleCartItem()" class="w-full py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
+                    + Add
+                  </button>
+                </div>
               </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Qty / <span class="ml">അളവ്</span></label>
-                <input type="number" id="sale-item-qty" min="0.5" step="0.5" value="1" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs num-mono bg-white outline-none" />
-              </div>
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Rate (₹) / <span class="ml">വില</span></label>
-                <input type="number" id="sale-item-rate" min="1" step="0.5" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs num-mono bg-white outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <button type="button" onclick="addSaleCartItem()" class="w-full py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition">
-                  + Add
-                </button>
+              <div class="flex items-center justify-between text-xs pt-1.5 border-t border-stone-200/80">
+                <span class="text-stone-500">Item Total Preview / <span class="ml">ഈ ഇനത്തിന്റെ ആകെ തുക</span>:</span>
+                <strong class="num-mono text-sm text-teal-800" id="sale-line-preview-total">₹0</strong>
               </div>
             </div>
 
@@ -2081,20 +2072,23 @@
     };
 
     function updatePurchasePreview() {
+      const pcs = Number(document.getElementById('pur-pieces').value || 0);
       const w = Number(document.getElementById('pur-weight').value || 0);
+      const rateType = document.getElementById('pur-rate-type').value;
       const r = Number(document.getElementById('pur-rate').value || 0);
       const t = Number(document.getElementById('pur-transport').value || 0);
-      const total = (w * r) + t;
+      const baseQty = rateType === 'piece' ? pcs : w;
+      const total = (baseQty * r) + t;
       const status = document.getElementById('pur-pay-status').value;
       let paid = total;
       if (status === 'Unpaid') paid = 0;
       else if (status === 'Partial') paid = Math.min(total, Number(document.getElementById('pur-paid-amount').value || 0));
       const due = Math.max(0, total - paid);
 
-      document.getElementById('pur-preview-total').textContent = `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-      document.getElementById('pur-preview-due').textContent = `₹${due.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+      document.getElementById('pur-preview-total').textContent = `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+      document.getElementById('pur-preview-due').textContent = `₹${due.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
     }
-    ['pur-weight', 'pur-rate', 'pur-transport', 'pur-paid-amount'].forEach(id => {
+    ['pur-pieces', 'pur-weight', 'pur-rate', 'pur-transport', 'pur-paid-amount'].forEach(id => {
       document.getElementById(id).addEventListener('input', updatePurchasePreview);
     });
 
@@ -2104,11 +2098,14 @@
       const supplier = document.getElementById('pur-supplier').value.trim();
       const pieces = Number(document.getElementById('pur-pieces').value);
       const weightKg = Number(document.getElementById('pur-weight').value);
-      const ratePerKg = Number(document.getElementById('pur-rate').value);
+      const rateType = document.getElementById('pur-rate-type').value;
+      const rateInput = Number(document.getElementById('pur-rate').value);
       const transport = Number(document.getElementById('pur-transport').value || 0);
       const payStatus = document.getElementById('pur-pay-status').value;
       const payMode = document.getElementById('pur-paymode').value;
-      const totalCost = Math.round((weightKg * ratePerKg) + transport);
+      const baseQty = rateType === 'piece' ? pieces : weightKg;
+      const totalCost = Math.round((baseQty * rateInput) + transport);
+      const ratePerKg = weightKg > 0 ? Number((totalCost / weightKg).toFixed(2)) : rateInput;
 
       let paidAmount = totalCost;
       if (payStatus === 'Unpaid') paidAmount = 0;
@@ -2120,7 +2117,9 @@
       const newTotalWeight = existingWeight + weightKg;
       appState.stock.rawNutsKg = Number(newTotalWeight.toFixed(2));
       appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + pieces;
-      appState.stock.nutAvgCostPerKg = Number(((existingVal + totalCost) / newTotalWeight).toFixed(2));
+      if (newTotalWeight > 0) {
+        appState.stock.nutAvgCostPerKg = Number(((existingVal + totalCost) / newTotalWeight).toFixed(2));
+      }
 
       const lotId = `PUR-${String(appState.purchases.length + 1).padStart(3, '0')}`;
       appState.purchases.unshift({
@@ -2353,17 +2352,26 @@
       const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
       if (sku.isBulkRef) return oilCost;
       if (sku.isCopraRef) return Number(appState.stock.copraAvgCostPerKg || 158.50);
-      if (sku.isPunnackRef) return 28;
+      if (sku.isPunnackRef) return 25;
       if (sku.isShellRef) return 8;
       if (sku.isHuskRef) return 1;
-      return (sku.litersPerUnit * oilCost) + Number(sku.packCost || 0);
+      return (Number(sku.litersPerUnit || 0) * oilCost) + Number(sku.packCost || 0);
     }
+
+    window.updateSaleLinePreview = function() {
+      const qty = Number(document.getElementById('sale-item-qty').value || 0);
+      const rate = Number(document.getElementById('sale-item-rate').value || 0);
+      const lineTotal = qty * rate;
+      const el = document.getElementById('sale-line-preview-total');
+      if (el) el.textContent = `₹${lineTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    };
 
     document.getElementById('sale-item-select').addEventListener('change', () => {
       const skuId = document.getElementById('sale-item-select').value;
       const sku = appState.skus.find(s => s.id === skuId);
       if (sku) {
         document.getElementById('sale-item-rate').value = sku.price;
+        updateSaleLinePreview();
         checkSaleMarginGuard();
       }
     });
@@ -3092,7 +3100,7 @@
       if (activeSku && !document.getElementById('sale-item-rate').value) {
         document.getElementById('sale-item-rate').value = activeSku.price;
       }
-
+      updateSaleLinePreview();
       const activePreviewId = selectedPreviewSaleId || (appState.sales[0] && appState.sales[0].id);
       if (activePreviewId) previewSaleReceipt(activePreviewId);
 

@@ -58,8 +58,8 @@
 
     <div class="flex items-center gap-2">
       <button id="btn-voice-lang" onclick="toggleVoiceLanguage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-amber-200 border border-amber-400/30 transition">
-        <i data-lucide="languages" class="w-4 h-4"></i>
-        <span id="voice-lang-label" class="ml">ശബ്ദം: മലയാളം</span>
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+        <span id="voice-lang-label" class="ml">ശബ്ദം: മലയാളം (Male)</span>
       </button>
       <button id="btn-voice" onclick="toggleVoiceNarration()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-emerald-300 border border-white/10 transition">
         <i data-lucide="volume-2" class="w-4 h-4"></i>
@@ -71,6 +71,12 @@
       </button>
     </div>
   </header>
+
+  <!-- Audio Status Banner -->
+  <div id="audio-status-bar" class="bg-emerald-950/80 border-b border-emerald-500/20 px-4 py-1.5 text-center text-[11px] text-emerald-200 flex items-center justify-center gap-2">
+    <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i>
+    <span id="audio-status-text" class="ml">മലയാളം ശബ്ദവിവരണം തയ്യാറാണ് — താഴെയുള്ള "Play Auto Video" അമർത്തുക</span>
+  </div>
 
   <!-- Progress Timeline Bar -->
   <div class="w-full bg-white/10 h-1.5">
@@ -370,30 +376,154 @@
     let isPlaying = false;
     let autoTimer = null;
     let voiceEnabled = true;
-    let voiceLang = 'ml'; // Default to Malayalam ('ml') voiceover; toggleable to 'en'
+    let voiceLang = 'ml'; // Default to Malayalam Male ('ml') voiceover; toggleable to 'en'
+    let activeAudio = null;
+    let speakSessionId = 0;
 
-    function pickBestVoice(langPrefix) {
+    function stopCurrentVoice() {
+      speakSessionId++;
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      if (activeAudio) {
+        try {
+          activeAudio.pause();
+          activeAudio.src = '';
+        } catch (e) {}
+        activeAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function pickBestMaleVoice(langPrefix) {
       if (!('speechSynthesis' in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
-      return (
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix)) ||
-        voices.find(v => v.name && v.name.toLowerCase().includes(langPrefix === 'ml' ? 'malayalam' : 'english')) ||
-        null
+      const langVoices = voices.filter(v =>
+        (v.lang && v.lang.toLowerCase().startsWith(langPrefix)) ||
+        (v.name && v.name.toLowerCase().includes(langPrefix === 'ml' ? 'malayalam' : 'english'))
       );
+      // Prefer Malayalam/English Male neural voices (e.g., Midhun, Prabhat, Ravi, Rishi, Male)
+      const maleMatch = langVoices.find(v =>
+        /midhun|prabhat|ravi|rishi|male|man|daniel|guy|david/i.test(v.name || '')
+      );
+      return maleMatch || langVoices[0] || null;
+    }
+
+    function splitIntoChunks(text, maxLen = 140) {
+      const parts = text.split(/([।.!?]+)/).reduce((acc, cur, i) => {
+        if (i % 2 === 0 && cur.trim()) acc.push(cur.trim());
+        else if (i % 2 === 1 && acc.length) acc[acc.length - 1] += cur;
+        return acc;
+      }, []);
+      const chunks = [];
+      parts.forEach(p => {
+        if (p.length <= maxLen) {
+          chunks.push(p);
+        } else {
+          const words = p.split(/\s+/);
+          let buf = '';
+          words.forEach(w => {
+            if ((buf + ' ' + w).trim().length > maxLen) {
+              if (buf) chunks.push(buf.trim());
+              buf = w;
+            } else {
+              buf = (buf + ' ' + w).trim();
+            }
+          });
+          if (buf) chunks.push(buf.trim());
+        }
+      });
+      return chunks.length ? chunks : [text];
+    }
+
+    function scheduleNextSlideAfterSpeech(sessionId) {
+      if (!isPlaying || sessionId !== speakSessionId) return;
+      autoTimer = setTimeout(() => {
+        if (!isPlaying || sessionId !== speakSessionId) return;
+        if (currentIndex < SCENES.length - 1) {
+          currentIndex++;
+          renderSlide(currentIndex);
+        } else {
+          isPlaying = false;
+          updatePlayButton();
+        }
+      }, 1200);
+    }
+
+    function speakWithBrowserMaleTTS(text, useMalayalam, sessionId) {
+      if (!('speechSynthesis' in window)) {
+        scheduleNextSlideAfterSpeech(sessionId);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = useMalayalam ? 'ml-IN' : 'en-IN';
+      const matchedVoice = pickBestMaleVoice(useMalayalam ? 'ml' : 'en');
+      if (matchedVoice) utter.voice = matchedVoice;
+      utter.rate = useMalayalam ? 0.92 : 0.96;
+      // Deeper male vocal pitch for natural masculine delivery
+      utter.pitch = 0.82;
+      utter.onend = () => scheduleNextSlideAfterSpeech(sessionId);
+      utter.onerror = () => scheduleNextSlideAfterSpeech(sessionId);
+      window.speechSynthesis.speak(utter);
     }
 
     function speakScene(scene) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
+      stopCurrentVoice();
+      const sessionId = speakSessionId;
+      if (!voiceEnabled) {
+        if (isPlaying) {
+          autoTimer = setTimeout(() => scheduleNextSlideAfterSpeech(sessionId), 6500);
+        }
+        return;
+      }
+
       const useMalayalam = voiceLang === 'ml';
       const text = useMalayalam ? scene.captionMl : scene.captionEn;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = useMalayalam ? 'ml-IN' : 'en-IN';
-      const matchedVoice = pickBestVoice(useMalayalam ? 'ml' : 'en');
-      if (matchedVoice) utter.voice = matchedVoice;
-      utter.rate = useMalayalam ? 0.92 : 0.96;
-      utter.pitch = 1.0;
-      window.speechSynthesis.speak(utter);
+      const chunks = splitIntoChunks(text, 145);
+      const langCode = useMalayalam ? 'ml' : 'en-IN';
+
+      // Prefer native browser male voice if installed (e.g., Microsoft Midhun Online Malayalam Male)
+      const nativeMale = pickBestMaleVoice(useMalayalam ? 'ml' : 'en');
+      if (nativeMale && /midhun|prabhat|ravi|rishi|male|daniel|guy|david/i.test(nativeMale.name || '')) {
+        speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
+        return;
+      }
+
+      // Reliable cloud TTS audio chunks pitched cleanly to natural male baritone
+      let chunkIdx = 0;
+      const playNextChunk = () => {
+        if (sessionId !== speakSessionId) return;
+        if (chunkIdx >= chunks.length) {
+          scheduleNextSlideAfterSpeech(sessionId);
+          return;
+        }
+        const q = encodeURIComponent(chunks[chunkIdx]);
+        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langCode}&q=${q}`;
+        const audio = new Audio(url);
+        activeAudio = audio;
+        // Shift pitch slightly deeper for a natural Malayalam male voice tone
+        audio.preservesPitch = false;
+        audio.mozPreservesPitch = false;
+        audio.webkitPreservesPitch = false;
+        audio.playbackRate = 0.91;
+
+        audio.onended = () => {
+          chunkIdx++;
+          playNextChunk();
+        };
+        audio.onerror = () => {
+          speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
+        };
+        audio.play().catch(() => {
+          speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
+        });
+      };
+
+      playNextChunk();
     }
 
     function renderSlide(idx) {
@@ -447,48 +577,41 @@
       updatePlayButton();
       if (isPlaying) {
         speakScene(SCENES[currentIndex]);
-        autoTimer = setInterval(() => {
-          if (currentIndex < SCENES.length - 1) {
-            currentIndex++;
-            renderSlide(currentIndex);
-          } else {
-            isPlaying = false;
-            clearInterval(autoTimer);
-            updatePlayButton();
-          }
-        }, 8500);
       } else {
-        clearInterval(autoTimer);
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopCurrentVoice();
       }
     };
 
     window.nextSlide = function() {
       currentIndex = (currentIndex + 1) % SCENES.length;
       renderSlide(currentIndex);
+      if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.prevSlide = function() {
       currentIndex = (currentIndex - 1 + SCENES.length) % SCENES.length;
       renderSlide(currentIndex);
+      if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.goToSlide = function(idx) {
       currentIndex = idx;
       renderSlide(currentIndex);
+      if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.toggleVoiceLanguage = function() {
       voiceLang = voiceLang === 'ml' ? 'en' : 'ml';
       const label = document.getElementById('voice-lang-label');
-      label.textContent = voiceLang === 'ml' ? 'ശബ്ദം: മലയാളം' : 'Voice: English';
-      if (isPlaying) speakScene(SCENES[currentIndex]);
+      label.textContent = voiceLang === 'ml' ? 'ശബ്ദം: മലയാളം (Male)' : 'Voice: English (Male)';
+      if (voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.toggleVoiceNarration = function() {
       voiceEnabled = !voiceEnabled;
       document.getElementById('voice-label').textContent = voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
-      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (!voiceEnabled) stopCurrentVoice();
+      else if (isPlaying) speakScene(SCENES[currentIndex]);
     };
 
     window.shareGuideWhatsApp = function() {
@@ -504,7 +627,7 @@
     };
 
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => pickBestVoice('ml');
+      window.speechSynthesis.onvoiceschanged = () => pickBestMaleVoice('ml');
     }
 
     window.addEventListener('DOMContentLoaded', () => {

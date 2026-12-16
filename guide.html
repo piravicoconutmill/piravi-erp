@@ -37,9 +37,36 @@
     .pulse-badge {
       animation: pulseRing 2.2s infinite ease-in-out;
     }
+    @keyframes cardPopIn {
+      0% { opacity: 0; transform: translateY(22px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .scene-animate [class*="rounded-2xl"] {
+      opacity: 0;
+      animation: cardPopIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .scene-animate [class*="rounded-2xl"]:nth-child(1) { animation-delay: 0.08s; }
+    .scene-animate [class*="rounded-2xl"]:nth-child(2) { animation-delay: 0.24s; }
+    .scene-animate [class*="rounded-2xl"]:nth-child(3) { animation-delay: 0.40s; }
+    .scene-animate [class*="rounded-2xl"]:nth-child(4) { animation-delay: 0.56s; }
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-playing span {
+      display: inline-block;
+      width: 3px;
+      background: #34d399;
+      border-radius: 2px;
+      animation: eqBar 0.7s infinite ease-in-out;
+    }
+    .eq-playing span:nth-child(2) { animation-delay: 0.15s; }
+    .eq-playing span:nth-child(3) { animation-delay: 0.30s; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+  <!-- Persistent Mobile-Unlocked Audio Player -->
+  <audio id="tts-player" playsinline preload="auto" referrerpolicy="no-referrer"></audio>
 
   <!-- Top Presentation Header -->
   <header class="border-b border-white/10 bg-black/30 backdrop-blur-md px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-30">
@@ -74,8 +101,12 @@
 
   <!-- Audio Status Banner -->
   <div id="audio-status-bar" class="bg-emerald-950/80 border-b border-emerald-500/20 px-4 py-1.5 text-center text-[11px] text-emerald-200 flex items-center justify-center gap-2">
-    <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i>
-    <span id="audio-status-text" class="ml">മലയാളം ശബ്ദവിവരണം തയ്യാറാണ് — താഴെയുള്ള "Play Auto Video" അമർത്തുക</span>
+    <div id="audio-eq" class="flex items-end gap-0.5 h-3.5">
+      <span class="w-0.5 h-1.5 bg-emerald-400 rounded"></span>
+      <span class="w-0.5 h-2.5 bg-emerald-400 rounded"></span>
+      <span class="w-0.5 h-1.5 bg-emerald-400 rounded"></span>
+    </div>
+    <span id="audio-status-text" class="ml">മലയാളം ശബ്ദവിവരണം തയ്യാറാണ് — വീഡിയോയിൽ ടച്ച് ചെയ്ത് പ്ലേ ചെയ്യുക</span>
   </div>
 
   <!-- Progress Timeline Bar -->
@@ -85,7 +116,16 @@
 
   <!-- Main Video Stage -->
   <main class="flex-1 flex items-center justify-center px-4 sm:px-8 py-6">
-    <div class="max-w-5xl w-full">
+    <div class="max-w-5xl w-full relative">
+      <!-- Mobile Tap-to-Play Overlay (Unlocks Audio & Animation on First Touch) -->
+      <div id="tap-start-overlay" onclick="startVideoFromTap()" class="cursor-pointer absolute inset-0 z-20 rounded-3xl bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center transition-opacity">
+        <div class="w-16 h-16 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-2xl pulse-badge mb-3">
+          <i data-lucide="play" class="w-8 h-8 fill-current ml-0.5"></i>
+        </div>
+        <div class="text-base sm:text-xl font-extrabold text-white">Tap to Watch & Listen / <span class="ml text-emerald-300">വീഡിയോ കാണാൻ ടച്ച് ചെയ്യുക</span></div>
+        <p class="ml text-xs text-slate-300 mt-1">മലയാളം ശബ്ദവിവരണത്തോടെ (Malayalam Male Voiceover)</p>
+      </div>
+
       <div id="video-stage" class="rounded-3xl border border-white/15 bg-gradient-to-br from-slate-900/95 via-slate-900 to-emerald-950/70 p-6 sm:p-10 shadow-2xl min-h-[440px] flex flex-col justify-between relative overflow-hidden">
         <!-- Dynamic Slide Content Injected by JS -->
       </div>
@@ -377,21 +417,48 @@
     let autoTimer = null;
     let voiceEnabled = true;
     let voiceLang = 'ml'; // Default to Malayalam Male ('ml') voiceover; toggleable to 'en'
-    let activeAudio = null;
     let speakSessionId = 0;
+    let audioUnlocked = false;
+
+    function unlockMobileAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      const player = document.getElementById('tts-player');
+      if (player) {
+        try {
+          // Silent WAV pulse to unlock iOS Safari & Android Chrome audio playback inside user gesture
+          player.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+          player.play().catch(() => {});
+        } catch (e) {}
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          const primer = new SpeechSynthesisUtterance('');
+          window.speechSynthesis.speak(primer);
+        } catch (e) {}
+      }
+    }
+
+    function setEqActive(active) {
+      const eq = document.getElementById('audio-eq');
+      if (!eq) return;
+      eq.className = active ? 'eq-playing flex items-end gap-0.5 h-3.5' : 'flex items-end gap-0.5 h-3.5';
+    }
 
     function stopCurrentVoice() {
       speakSessionId++;
+      setEqActive(false);
       if (autoTimer) {
         clearTimeout(autoTimer);
         autoTimer = null;
       }
-      if (activeAudio) {
+      const player = document.getElementById('tts-player');
+      if (player) {
         try {
-          activeAudio.pause();
-          activeAudio.src = '';
+          player.onended = null;
+          player.onerror = null;
+          player.pause();
         } catch (e) {}
-        activeAudio = null;
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -455,6 +522,7 @@
 
     function speakWithBrowserMaleTTS(text, useMalayalam, sessionId) {
       if (!('speechSynthesis' in window)) {
+        setEqActive(false);
         scheduleNextSlideAfterSpeech(sessionId);
         return;
       }
@@ -466,8 +534,15 @@
       utter.rate = useMalayalam ? 0.92 : 0.96;
       // Deeper male vocal pitch for natural masculine delivery
       utter.pitch = 0.82;
-      utter.onend = () => scheduleNextSlideAfterSpeech(sessionId);
-      utter.onerror = () => scheduleNextSlideAfterSpeech(sessionId);
+      utter.onstart = () => setEqActive(true);
+      utter.onend = () => {
+        setEqActive(false);
+        scheduleNextSlideAfterSpeech(sessionId);
+      };
+      utter.onerror = () => {
+        setEqActive(false);
+        scheduleNextSlideAfterSpeech(sessionId);
+      };
       window.speechSynthesis.speak(utter);
     }
 
@@ -483,44 +558,53 @@
 
       const useMalayalam = voiceLang === 'ml';
       const text = useMalayalam ? scene.captionMl : scene.captionEn;
-      const chunks = splitIntoChunks(text, 145);
+      const chunks = splitIntoChunks(text, 130);
       const langCode = useMalayalam ? 'ml' : 'en-IN';
+      const player = document.getElementById('tts-player');
 
-      // Prefer native browser male voice if installed (e.g., Microsoft Midhun Online Malayalam Male)
+      // Prefer native browser male voice if installed (e.g., Microsoft Midhun / Android Google Malayalam Male)
       const nativeMale = pickBestMaleVoice(useMalayalam ? 'ml' : 'en');
       if (nativeMale && /midhun|prabhat|ravi|rishi|male|daniel|guy|david/i.test(nativeMale.name || '')) {
         speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
         return;
       }
 
-      // Reliable cloud TTS audio chunks pitched cleanly to natural male baritone
+      if (!player) {
+        speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
+        return;
+      }
+
+      // Use single persistent mobile-unlocked <audio> player with no-referrer policy
       let chunkIdx = 0;
       const playNextChunk = () => {
         if (sessionId !== speakSessionId) return;
         if (chunkIdx >= chunks.length) {
+          setEqActive(false);
           scheduleNextSlideAfterSpeech(sessionId);
           return;
         }
         const q = encodeURIComponent(chunks[chunkIdx]);
-        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langCode}&q=${q}`;
-        const audio = new Audio(url);
-        activeAudio = audio;
-        // Shift pitch slightly deeper for a natural Malayalam male voice tone
-        audio.preservesPitch = false;
-        audio.mozPreservesPitch = false;
-        audio.webkitPreservesPitch = false;
-        audio.playbackRate = 0.91;
+        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${langCode}&q=${q}`;
+        player.src = url;
+        player.preservesPitch = false;
+        player.mozPreservesPitch = false;
+        player.webkitPreservesPitch = false;
+        player.playbackRate = 0.91;
 
-        audio.onended = () => {
+        player.onplaying = () => setEqActive(true);
+        player.onended = () => {
           chunkIdx++;
           playNextChunk();
         };
-        audio.onerror = () => {
+        player.onerror = () => {
           speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
         };
-        audio.play().catch(() => {
-          speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
-        });
+        const p = player.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            speakWithBrowserMaleTTS(text, useMalayalam, sessionId);
+          });
+        }
       };
 
       playNextChunk();
@@ -551,9 +635,9 @@
       document.getElementById('timeline-progress').style.width = `${((idx + 1) / SCENES.length) * 100}%`;
 
       document.getElementById('slide-dots').innerHTML = SCENES.map((_, i) => `
-        <button onclick="goToSlide(${i})" class="h-2.5 rounded-full transition-all ${
-          i === idx ? 'w-7 bg-emerald-400' : 'w-2.5 bg-white/25 hover:bg-white/40'
-        }"></button>
+        <button onclick="goToSlide(${i})" aria-label="Scene ${i + 1}"
+          class="h-2.5 rounded-full transition-all ${i === idx ? 'w-7 bg-emerald-400' : 'w-2.5 bg-white/25 hover:bg-white/50'}">
+        </button>
       `).join('');
 
       if (window.lucide) lucide.createIcons();
@@ -562,39 +646,57 @@
 
     function updatePlayButton() {
       const btn = document.getElementById('btn-play-pause');
-      if (isPlaying) {
-        btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Pause Video / നിർത്തുക</span>`;
-        btn.className = 'px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg transition';
-      } else {
-        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Play Auto Video / പ്ലേ ചെയ്യുക</span>`;
-        btn.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg transition';
-      }
+      if (!btn) return;
+      btn.innerHTML = isPlaying
+        ? `<i data-lucide="pause" class="w-4 h-4"></i><span>Pause Video / നിർത്തുക</span>`
+        : `<i data-lucide="play" class="w-4 h-4"></i><span>Play Auto Video / പ്ലേ ചെയ്യുക</span>`;
       if (window.lucide) lucide.createIcons();
     }
 
+    window.startVideoFromTap = function() {
+      const overlay = document.getElementById('tap-start-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      unlockMobileAudio();
+      isPlaying = true;
+      updatePlayButton();
+      renderSlide(currentIndex);
+    };
+
     window.togglePlayPause = function() {
+      const overlay = document.getElementById('tap-start-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      unlockMobileAudio();
       isPlaying = !isPlaying;
       updatePlayButton();
       if (isPlaying) {
-        speakScene(SCENES[currentIndex]);
+        renderSlide(currentIndex);
       } else {
         stopCurrentVoice();
       }
     };
 
     window.nextSlide = function() {
+      const overlay = document.getElementById('tap-start-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      unlockMobileAudio();
       currentIndex = (currentIndex + 1) % SCENES.length;
       renderSlide(currentIndex);
       if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.prevSlide = function() {
+      const overlay = document.getElementById('tap-start-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      unlockMobileAudio();
       currentIndex = (currentIndex - 1 + SCENES.length) % SCENES.length;
       renderSlide(currentIndex);
       if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);
     };
 
     window.goToSlide = function(idx) {
+      const overlay = document.getElementById('tap-start-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      unlockMobileAudio();
       currentIndex = idx;
       renderSlide(currentIndex);
       if (!isPlaying && voiceEnabled) speakScene(SCENES[currentIndex]);

@@ -546,7 +546,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Net Weight (kg) / <span class="ml">തൂക്കം (കിലോ)</span></label>
-                  <input type="number" id="pur-weight" step="any" min="0" placeholder="e.g. 580" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                  <input type="number" id="pur-weight" step="any" min="0" placeholder="Auto if piece rate" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
                 </div>
               </div>
               <div class="grid grid-cols-3 gap-2.5">
@@ -2097,44 +2097,77 @@
       const date = document.getElementById('pur-date').value;
       const supplier = document.getElementById('pur-supplier').value.trim();
       const pieces = Number(document.getElementById('pur-pieces').value);
-      const weightKg = Number(document.getElementById('pur-weight').value);
+      const rawWeightInput = Number(document.getElementById('pur-weight').value || 0);
       const rateType = document.getElementById('pur-rate-type').value;
       const rateInput = Number(document.getElementById('pur-rate').value);
+      const weightKg = rawWeightInput;
       const transport = Number(document.getElementById('pur-transport').value || 0);
       const payStatus = document.getElementById('pur-pay-status').value;
       const payMode = document.getElementById('pur-paymode').value;
       const baseQty = rateType === 'piece' ? pieces : weightKg;
       const totalCost = Math.round((baseQty * rateInput) + transport);
-      const ratePerKg = weightKg > 0 ? Number((totalCost / weightKg).toFixed(2)) : rateInput;
+      const ratePerKg = weightKg > 0 ? Number((totalCost / weightKg).toFixed(2)) : 0;
 
       let paidAmount = totalCost;
       if (payStatus === 'Unpaid') paidAmount = 0;
       else if (payStatus === 'Partial') paidAmount = Math.min(totalCost, Number(document.getElementById('pur-paid-amount').value || 0));
       const balanceDue = Math.max(0, totalCost - paidAmount);
 
-      const existingWeight = Number(appState.stock.rawNutsKg || 0);
-      const existingVal = existingWeight * Number(appState.stock.nutAvgCostPerKg || ratePerKg);
-      const newTotalWeight = existingWeight + weightKg;
-      appState.stock.rawNutsKg = Number(newTotalWeight.toFixed(2));
-      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + pieces;
-      if (newTotalWeight > 0) {
-        appState.stock.nutAvgCostPerKg = Number(((existingVal + totalCost) / newTotalWeight).toFixed(2));
+      if (weightKg > 0) {
+        const existingWeight = Number(appState.stock.rawNutsKg || 0);
+        const existingVal = existingWeight * Number(appState.stock.nutAvgCostPerKg || ratePerKg);
+        const newTotalWeight = existingWeight + weightKg;
+        appState.stock.rawNutsKg = Number(newTotalWeight.toFixed(2));
+        if (newTotalWeight > 0) {
+          appState.stock.nutAvgCostPerKg = Number(((existingVal + totalCost) / newTotalWeight).toFixed(2));
+        }
       }
+      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + pieces;
 
       const lotId = `PUR-${String(appState.purchases.length + 1).padStart(3, '0')}`;
       appState.purchases.unshift({
-        id: lotId, date, supplier, pieces, weightKg, ratePerKg, transport, totalCost,
-        paidAmount, balanceDue, paymentStatus: balanceDue === 0 ? 'Paid' : (paidAmount > 0 ? 'Partial' : 'Unpaid'), payMode
+        id: lotId,
+        date,
+        supplier,
+        pieces,
+        weightKg,
+        rateType,
+        rateInput,
+        ratePerKg,
+        transport,
+        totalCost,
+        paidAmount,
+        balanceDue,
+        paymentStatus: balanceDue === 0 ? 'Paid' : (paidAmount > 0 ? 'Partial' : 'Unpaid'),
+        payMode
       });
 
-      const dueMsg = balanceDue > 0 ? ` (₹${balanceDue.toLocaleString('en-IN')} Due)` : ' (Paid)';
-      logActivity(`Intake ${lotId}: ${weightKg} kg Coconuts from ${supplier}${dueMsg} / തേങ്ങ വരവ്`, 'purchase');
+      const dueMsg = balanceDue > 0 ? ` (₹${balanceDue.toLocaleString('en-IN')} Due)` : ` (Paid ${payMode})`;
+      const qtySummary = weightKg > 0 ? `${weightKg} kg (${pieces} pcs)` : `${pieces} pcs (Piece-rate)`;
+      logActivity(`Intake ${lotId}: ${qtySummary} from ${supplier}${dueMsg} / തേങ്ങ വരവ്`, 'purchase');
       e.target.reset();
-      setTodayInputs();
+      document.getElementById('pur-transport').value = '0';
+      document.getElementById('pur-paid-amount').value = '0';
       handlePurchasePayStatusChange();
+      setTodayInputs();
+      updatePurchasePreview();
       await persistState();
-      showToast(`${lotId} saved! Raw nut stock updated.`, 'success');
+      showToast(`Coconut Intake ${lotId} saved!`, 'success');
     });
+
+    window.deletePurchaseEntry = async function(index) {
+      const removed = appState.purchases.splice(index, 1)[0];
+      if (removed) {
+        appState.stock.rawNutsKg = Math.max(0, Number((Number(appState.stock.rawNutsKg || 0) - Number(removed.weightKg || 0)).toFixed(2)));
+        appState.stock.rawNutPieces = Math.max(0, Number(appState.stock.rawNutPieces || 0) - Number(removed.pieces || 0));
+        let remWeight = 0, remVal = 0;
+        appState.purchases.forEach(p => { remWeight += Number(p.weightKg || 0); remVal += Number(p.totalCost || 0); });
+        appState.stock.nutAvgCostPerKg = remWeight > 0 ? Number((remVal / remWeight).toFixed(2)) : 50;
+        logActivity(`Deleted Intake ${removed.id} (${removed.supplier}) / തേങ്ങ വരവ് നീക്കി`, 'info');
+      }
+      await persistState();
+      showToast('Purchase entry deleted & stock recalculated! / നീക്കം ചെയ്തു!', 'info');
+    };
 
     // ==================== 2. PRODUCTION (SIMPLE 2-FIELD + AUTO RATES) ====================
     function updateDryingPreview() {
@@ -2979,7 +3012,7 @@
 
       // Purchases & Farmer Payables Table
       document.getElementById('pur-total-payable-badge').textContent = formatINR(fin.totalPayables);
-      document.getElementById('table-purchases').innerHTML = appState.purchases.map(p => {
+      document.getElementById('table-purchases').innerHTML = appState.purchases.map((p, idx) => {
         const due = Number(p.balanceDue || 0);
         const statusBadge = due === 0
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid</span>`
@@ -2994,7 +3027,7 @@
             <td class="py-2.5 px-2 text-right num-mono">${p.weightKg} kg</td>
             <td class="py-2.5 px-2 text-right num-mono font-semibold">${formatINR(p.totalCost)}</td>
             <td class="py-2.5 px-2 text-right">${statusBadge}</td>
-            <td class="py-2.5 px-2 text-right">${settleBtn}</td>
+            <td class="py-2.5 px-2 text-right space-x-1">${settleBtn} <button type="button" onclick="deletePurchaseEntry(${idx})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">×</button></td>
           </tr>
         `;
       }).join('') || `<tr><td colspan="6" class="py-6 text-center text-stone-400">No intake records yet</td></tr>`;

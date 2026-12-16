@@ -167,7 +167,6 @@
   </footer>
 
   <script>
-    // 8-Scene Partner Explainer Script & Visuals (Matching Light ERP Theme)
     const SCENES = [
       {
         badge: 'WELCOME • സ്വാഗതം',
@@ -418,6 +417,7 @@
     let voiceLang = 'ml';
     let autoTimer = null;
     let speakSessionId = 0;
+    let activeUtterance = null;
 
     function setEqActive(active) {
       const eq = document.getElementById('audio-eq');
@@ -442,11 +442,6 @@
         const p = player.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
       }
-      if ('speechSynthesis' in window) {
-        const silent = new SpeechSynthesisUtterance('');
-        silent.volume = 0;
-        window.speechSynthesis.speak(silent);
-      }
     }
 
     function stopCurrentVoice() {
@@ -460,6 +455,11 @@
         player.pause();
         player.onended = null;
         player.onerror = null;
+      }
+      if (activeUtterance) {
+        activeUtterance.onend = null;
+        activeUtterance.onerror = null;
+        activeUtterance = null;
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -505,43 +505,63 @@
       return maleMatch || matching[0];
     }
 
-    function scheduleNextSlideAfterSpeech(sessionId) {
+    function scheduleNextSlideAfterSpeech(sessionId, delayMs = 1100) {
       if (!isPlaying || sessionId !== speakSessionId) return;
+      if (autoTimer) clearTimeout(autoTimer);
       autoTimer = setTimeout(() => {
         if (!isPlaying || sessionId !== speakSessionId) return;
         currentIndex = (currentIndex + 1) % SCENES.length;
         renderSlide(currentIndex);
-      }, 900);
+      }, delayMs);
     }
 
     function speakWithBrowserMaleTTS(scene, preferMalayalam, sessionId) {
+      if (sessionId !== speakSessionId) return;
       if (!('speechSynthesis' in window)) {
         setEqActive(false);
-        scheduleNextSlideAfterSpeech(sessionId);
+        scheduleNextSlideAfterSpeech(sessionId, 6500);
         return;
       }
-      window.speechSynthesis.cancel();
 
-      // Critical iOS fix: NEVER feed Malayalam script to an English-only browser voice (which reads "comma, dot, numbers")
       const nativeMlVoice = pickBestMaleVoice('ml');
       const canSpeakMalayalam = preferMalayalam && Boolean(nativeMlVoice);
       const textToSpeak = canSpeakMalayalam ? scene.captionMl : scene.captionEn;
 
       const utter = new SpeechSynthesisUtterance(textToSpeak);
+      activeUtterance = utter;
       utter.lang = canSpeakMalayalam ? 'ml-IN' : 'en-IN';
       const matchedVoice = canSpeakMalayalam ? nativeMlVoice : pickBestMaleVoice('en');
       if (matchedVoice) utter.voice = matchedVoice;
       utter.rate = canSpeakMalayalam ? 0.92 : 0.95;
-      utter.pitch = 0.84;
+      utter.pitch = 0.85;
 
-      utter.onstart = () => setEqActive(true);
-      utter.onend = () => {
-        setEqActive(false);
-        scheduleNextSlideAfterSpeech(sessionId);
+      // Safety fallback timer in case iOS Safari drops onend
+      const estimatedMs = Math.max(5500, textToSpeak.length * 75);
+      const fallbackTimer = setTimeout(() => {
+        if (sessionId === speakSessionId && activeUtterance === utter) {
+          setEqActive(false);
+          scheduleNextSlideAfterSpeech(sessionId, 800);
+        }
+      }, estimatedMs);
+
+      utter.onstart = () => {
+        if (sessionId === speakSessionId) setEqActive(true);
       };
-      utter.onerror = () => {
+      utter.onend = () => {
+        clearTimeout(fallbackTimer);
+        if (sessionId !== speakSessionId) return;
+        activeUtterance = null;
         setEqActive(false);
-        scheduleNextSlideAfterSpeech(sessionId);
+        scheduleNextSlideAfterSpeech(sessionId, 1000);
+      };
+      utter.onerror = (ev) => {
+        clearTimeout(fallbackTimer);
+        if (sessionId !== speakSessionId) return;
+        // Ignore iOS Safari cancel/interrupted events so slides never skip early
+        if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+        activeUtterance = null;
+        setEqActive(false);
+        scheduleNextSlideAfterSpeech(sessionId, 5000);
       };
       window.speechSynthesis.speak(utter);
     }
@@ -551,7 +571,7 @@
       const sessionId = speakSessionId;
       if (!voiceEnabled) {
         if (isPlaying) {
-          autoTimer = setTimeout(() => scheduleNextSlideAfterSpeech(sessionId), 6500);
+          scheduleNextSlideAfterSpeech(sessionId, 6500);
         }
         return;
       }
@@ -578,11 +598,10 @@
         if (sessionId !== speakSessionId) return;
         if (chunkIdx >= chunks.length) {
           setEqActive(false);
-          scheduleNextSlideAfterSpeech(sessionId);
+          scheduleNextSlideAfterSpeech(sessionId, 1000);
           return;
         }
         const q = encodeURIComponent(chunks[chunkIdx]);
-        // Try primary Google TTS endpoint, fallback to tw-ob endpoint, then English Male voice on iOS
         const primaryUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${langCode}&q=${q}`;
         const backupUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langCode}&q=${q}`;
         let triedBackup = false;

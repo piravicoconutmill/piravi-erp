@@ -82,6 +82,7 @@
     #tab-inventory { --svc-accent: #2563eb; --svc-accent-hover: #1d4ed8; --svc-tint: #eff6ff; --svc-border: #bfdbfe; }
     #tab-sales { --svc-accent: #0d9488; --svc-accent-hover: #0f766e; --svc-tint: #f0fdfa; --svc-border: #99f6e4; }
     #tab-parties { --svc-accent: #9333ea; --svc-accent-hover: #7e22ce; --svc-tint: #faf5ff; --svc-border: #e9d5ff; }
+    #tab-expenses { --svc-accent: #e11d48; --svc-accent-hover: #be123c; --svc-tint: #fff1f2; --svc-border: #fecdd3; }
     #tab-accounting { --svc-accent: #4f46e5; --svc-accent-hover: #4338ca; --svc-tint: #eef2ff; --svc-border: #c7d2fe; }
 
     .tab-section > div:first-child {
@@ -126,24 +127,17 @@
     }
     /* Accounts & Cash 3-Card Distinct Themes */
     #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(1) {
-      border-top: 4px solid #e11d48 !important;
-      background: linear-gradient(180deg, #fff1f2 0%, #ffffff 26%);
-    }
-    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(1) button[type="submit"] {
-      background-color: #e11d48 !important;
-    }
-    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(2) {
       border-top: 4px solid #0d9488 !important;
       background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 26%);
     }
-    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(2) button[type="submit"] {
+    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(1) button[type="submit"] {
       background-color: #0d9488 !important;
     }
-    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(3) {
+    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(2) {
       border-top: 4px solid #2563eb !important;
       background: linear-gradient(180deg, #eff6ff 0%, #ffffff 26%);
     }
-    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(3) button[type="submit"] {
+    #tab-accounting .grid.grid-cols-1.lg\:grid-cols-3 > div:nth-child(2) button[type="submit"] {
       background-color: #2563eb !important;
     }
   </style>
@@ -264,6 +258,14 @@
         <div>
           <div class="leading-tight">Customers & Farmers</div>
           <div class="ml text-[11px] opacity-75">കടകൾ & കർഷക കണക്കുകൾ</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="receipt-text" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="leading-tight">Expenses & Labor</div>
+          <div class="ml text-[11px] opacity-75">ചെലവുകൾ & കൂലി</div>
         </div>
       </button>
 
@@ -1076,99 +1078,99 @@
                   <th class="py-2.5 px-2 text-right">Balance Due / <span class="ml">ബാക്കി</span></th>
                   <th class="py-2.5 px-2 text-right">Collect / Share</th>
                 </tr>
-              </thead>
-              <tbody id="table-sales" class="divide-y divide-stone-100"></tbody>
-            </table>
+      <!-- ==================== 7. EXPENSES & LABOR ==================== -->
+      <section id="tab-expenses" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Expenses & Mill Labor / <span class="ml text-rose-600">ചെലവുകളും കൂലിയും</span></h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track Poli Kooli, Loading Labor, KSEB Electricity, Diesel, Transport & Partner Salary / <span class="ml">എല്ലാ മിൽ ചെലവുകളും ദിവസവും രേഖപ്പെടുത്തുക</span></p>
           </div>
-        </div>
-      </section>
-
-      <!-- ==================== 6. CUSTOMERS & FARMERS DIRECTORY ==================== -->
-      <section id="tab-parties" class="tab-section hidden space-y-6">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Customers & Farmers Balance Directory / <span class="ml text-piravi-600">കടകളും കർഷക കണക്കുകളും</span></h1>
-          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Party-wise summary of money to collect from shops and money payable to coconut farmers / <span class="ml">ഓരോ കസ്റ്റമറുടെയും കർഷകന്റെയും ബാക്കി കണക്ക്</span></p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Customers / Shops Ledger -->
-          <div class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="font-bold text-base text-stone-900 flex items-center gap-2">
-                <i data-lucide="store" class="w-4 h-4 text-amber-600"></i>
-                <span>Retail & Wholesale Shops / <span class="ml text-piravi-600">കടകൾ (വരാനുള്ളത്)</span></span>
-              </h2>
-            </div>
-            <div id="party-customers-list" class="space-y-2.5"></div>
+          <div class="px-4 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-right">
+            <div class="text-[11px] font-semibold text-rose-700">Total Expenses / <span class="ml">ആകെ ചെലവ്</span></div>
+            <div class="num-mono text-lg font-extrabold text-rose-800" id="exp-tab-total-badge">₹0</div>
           </div>
-
-          <!-- Farmers / Suppliers Ledger -->
-          <div class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="font-bold text-base text-stone-900 flex items-center gap-2">
-                <i data-lucide="sprout" class="w-4 h-4 text-rose-600"></i>
-                <span>Coconut Farmers / <span class="ml text-piravi-600">കർഷകർ (കൊടുക്കാനുള്ളത്)</span></span>
-              </h2>
-            </div>
-            <div id="party-farmers-list" class="space-y-2.5"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 7. ACCOUNTS, CASH CLOSING & 4 PARTNERS ==================== -->
-      <section id="tab-accounting" class="tab-section hidden space-y-6">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Accounts, Daily Cash Closing & 4 Partners / <span class="ml text-piravi-600">കണക്കുകളും ക്യാഷും</span></h1>
-          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Expenses, Daily Partner Cash Closing, 4 Partners Capital & Month-End Statement / <span class="ml">ചെലവുകളും ദിവസേനയുള്ള ക്യാഷ് കണക്കെടുപ്പും</span></p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <!-- Expense Entry Card -->
-          <div class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm">
-            <h2 class="font-bold text-base text-stone-900 mb-4 flex items-center gap-2">
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-rose-600 p-5 shadow-2xs">
+            <h2 class="font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
               <i data-lucide="minus-circle" class="w-4 h-4 text-rose-600"></i>
-              <span>Record Expense / <span class="ml text-piravi-600">ചെലവുകൾ രേഖപ്പെടുത്തുക</span></span>
+              <span>Record New Expense / <span class="ml text-rose-600">പുതിയ ചെലവ്</span></span>
             </h2>
             <form id="form-expense" class="space-y-3">
               <div>
-                <label class="block text-xs font-semibold text-stone-700 mb-1">Date / <span class="ml">തീയതി</span></label>
-                <input type="date" id="expn-date" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Date / <span class="ml">തീയതി</span></label>
+                <input type="date" id="expn-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-stone-700 mb-1">Expense Category / <span class="ml">ചെലവ് ഇനം</span></label>
-                <select id="expn-category" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white outline-none">
-                  <option value="Partner Salary (₹30,000) / പാർട്ണർ ശമ്പളം">Partner Salary (₹30,000) / പാർട്ണർ ശമ്പളം</option>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Category / <span class="ml">ചെലവ് ഇനം</span></label>
+                <select id="expn-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                  <option value="Processing Labor (Poli Kooli) / പൊളി കൂലി & ലേബർ">Processing Labor (Poli Kooli) / പൊളി കൂലി & ലേബർ</option>
+                  <option value="Transport & Vehicle Diesel / വണ്ടി & ഡീസൽ">Transport & Vehicle Diesel / വണ്ടി & ഡീസൽ</option>
                   <option value="KSEB Electricity Bill / കറന്റ് ബിൽ">KSEB Electricity Bill / കറന്റ് ബിൽ</option>
-                  <option value="Plant Labor & Loading / കൂലി">Plant Labor & Loading / കൂലി</option>
-                  <option value="Generator Diesel / ഡീസൽ">Generator Diesel / ഡീസൽ</option>
-                  <option value="Delivery & Fuel / വണ്ടി ചെലവ്">Delivery & Fuel / വണ്ടി ചെലവ്</option>
+                  <option value="Partner Salary (₹30,000) / പാർട്ണർ ശമ്പളം">Partner Salary (₹30,000) / പാർട്ണർ ശമ്പളം</option>
                   <option value="Machine Maintenance / മെഷീൻ റിപ്പയർ">Machine Maintenance / മെഷീൻ റിപ്പയർ</option>
-                  <option value="Misc Mill Expense / മറ്റു ചെലവുകൾ">Misc Mill Expense / മറ്റു ചെലവുകൾ</option>
+                  <option value="Utilities, Sacks & Supplies / ചാക്ക് & സാധനങ്ങൾ">Utilities, Sacks & Supplies / ചാക്ക് & സാധനങ്ങൾ</option>
+                  <option value="Misc / Old Dues / മറ്റു ചെലവുകൾ">Misc / Old Dues / മറ്റു ചെലവുകൾ</option>
                 </select>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-stone-700 mb-1">Amount (₹) / <span class="ml">തുക</span></label>
-                  <input type="number" id="expn-amount" min="1" placeholder="1500" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono outline-none" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹) / <span class="ml">തുക</span></label>
+                  <input type="number" id="expn-amount" min="1" step="0.01" placeholder="1500" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm num-mono outline-none" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-stone-700 mb-1">Paid From / <span class="ml">എവിടെ നിന്ന്</span></label>
-                  <select id="expn-mode" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white outline-none">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Paid From / <span class="ml">എവിടെ നിന്ന്</span></label>
+                  <select id="expn-mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
                     <option value="Cash">Partner Cash / കയ്യിലെ ക്യാഷ്</option>
                     <option value="Bank">Company Bank / ബാങ്ക്</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-stone-700 mb-1">Notes / <span class="ml">കുറിപ്പ്</span></label>
-                <input type="text" id="expn-note" placeholder="Details / വിശദാംശങ്ങൾ" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Notes / <span class="ml">കുറിപ്പ്</span></label>
+                <input type="text" id="expn-note" placeholder="e.g. Poli kooli, Vehicle diesel, KSEB..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm transition">
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">
                 Save Expense / <span class="ml">ചെലവ് സേവ് ചെയ്യുക</span>
               </button>
             </form>
           </div>
 
+          <!-- Expenses Register Table -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="font-bold text-base text-slate-900">Expense Log / <span class="ml text-rose-600">ചെലവ് രേഖകൾ</span></h2>
+              <span class="text-xs text-slate-500">Auto-deducts from Cash/Bank & Net Profit</span>
+            </div>
+            <div class="overflow-x-auto flex-1 max-h-[460px]">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                    <th class="py-2.5 px-2">Date / <span class="ml">തീയതി</span></th>
+                    <th class="py-2.5 px-2">Category / <span class="ml">ഇനം</span></th>
+                    <th class="py-2.5 px-2">Notes / <span class="ml">കുറിപ്പ്</span></th>
+                    <th class="py-2.5 px-2">Paid From</th>
+                    <th class="py-2.5 px-2 text-right">Amount / <span class="ml">തുക</span></th>
+                    <th class="py-2.5 px-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="table-expenses-only" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. ACCOUNTS, CASH CLOSING & 4 PARTNERS ==================== -->
+      <section id="tab-accounting" class="tab-section hidden space-y-6">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Accounts, Daily Cash Closing & 4 Partners / <span class="ml text-piravi-600">കണക്കുകളും ക്യാഷും</span></h1>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Daily Partner Cash Closing, 4 Partners Capital & Month-End Statement / <span class="ml">ദിവസേനയുള്ള ക്യാഷ് കണക്കെടുപ്പും പാർട്ണർ വിഹിതവും</span></p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Daily Partner Cash Closing Audit -->
           <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm flex flex-col justify-between">
             <div>
@@ -1273,6 +1275,7 @@
                 <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
                   <th class="py-2.5 px-2">Partner Name & Role / <span class="ml">പാർട്ണറുടെ പേര്</span></th>
                   <th class="py-2.5 px-2 text-right">Capital Invested / <span class="ml">നിക്ഷേപിച്ച തുക</span></th>
+                  <th class="py-2.5 px-2 text-right">Loan Owed Back / <span class="ml">തിരികെ നൽകാനുള്ള ലോൺ</span></th>
                   <th class="py-2.5 px-2 text-right">Profit Share % / <span class="ml">ലാഭവിഹിതം %</span></th>
                   <th class="py-2.5 px-2 text-right">Net Profit Share / <span class="ml">ലാഭ വിഹിത തുക</span></th>
                 </tr>
@@ -1280,55 +1283,48 @@
               <tbody id="table-partners" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-        </div>
 
-        <!-- P&L Summary + Cash Audit History -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm">
-            <h2 class="font-bold text-base text-stone-900 mb-3 flex items-center gap-2">
-              <i data-lucide="bar-chart-3" class="w-4 h-4 text-piravi-600"></i>
-              <span>Profit & Loss / <span class="ml text-piravi-600">ലാഭനഷ്ട കണക്ക്</span></span>
-            </h2>
-            <div class="space-y-2.5 text-sm">
-              <div class="flex justify-between py-2 border-b border-stone-100">
-                <span class="text-stone-600">Total Sales / <span class="ml">ആകെ വിൽപ്പന</span></span>
-                <strong class="num-mono text-stone-900" id="pl-revenue">₹0</strong>
+          <!-- Partner Loan / Temporary Credit Section (To be repaid back to partners) -->
+          <div class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+              <div class="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-2">
+                <i data-lucide="hand-coins" class="w-4 h-4 text-amber-600"></i>
+                <span>Add Partner Loan / Credit / <span class="ml">പാർട്ണർ ലോൺ</span></span>
               </div>
-              <div class="flex justify-between py-2 border-b border-stone-100">
-                <span class="text-stone-600">Direct Raw Material Cost / <span class="ml">തേങ്ങ & ഉൽപ്പാദന ചെലവ്</span></span>
-                <strong class="num-mono text-rose-700" id="pl-cogs">-₹0</strong>
-              </div>
-              <div class="flex justify-between py-2 border-b border-stone-100 bg-stone-50 px-2.5 rounded-lg">
-                <span class="font-semibold text-stone-800">Gross Profit / <span class="ml">മൊത്ത ലാഭം</span></span>
-                <strong class="num-mono text-piravi-700" id="pl-gross">₹0</strong>
-              </div>
-              <div class="flex justify-between py-2 border-b border-stone-100">
-                <span class="text-stone-600">Partner Salary + Mill Expenses / <span class="ml">ശമ്പളവും മറ്റു ചെലവുകളും</span></span>
-                <strong class="num-mono text-rose-700" id="pl-opex">-₹0</strong>
-              </div>
-              <div class="flex justify-between py-2.5 bg-piravi-50 px-3 rounded-xl border border-piravi-200">
-                <span class="font-bold text-piravi-900">Net Profit / <span class="ml">അറ്റാദായം</span></span>
-                <strong class="num-mono text-lg text-piravi-800" id="pl-net">₹0</strong>
-              </div>
+              <p class="text-[11px] text-amber-800 mb-2.5">Temporary credit given by a partner (e.g., ₹50,000 for old dues) to be paid back later.</p>
+              <form id="form-partner-loan" class="space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" id="loan-date" required class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs" />
+                  <select id="loan-partner" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" id="loan-amount" min="1" placeholder="50000" required class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs num-mono" />
+                  <select id="loan-mode" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
+                    <option value="Cash">Into Cash / ക്യാഷ്</option>
+                    <option value="Bank">Into Bank / ബാങ്ക്</option>
+                  </select>
+                </div>
+                <input type="text" id="loan-note" placeholder="e.g. Old dues clearing credit" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs" />
+                <button type="submit" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition">
+                  + Record Partner Loan / <span class="ml">ലോൺ ചേർക്കുക</span>
+                </button>
+              </form>
             </div>
-          </div>
 
-          <div class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm">
-            <h2 class="font-bold text-base text-stone-900 mb-3 flex items-center gap-2">
-              <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-600"></i>
-              <span>Cash Audit Log / <span class="ml text-piravi-600">ക്യാഷ് പരിശോധന രേഖകൾ</span></span>
-            </h2>
-            <div class="overflow-x-auto max-h-[260px]">
+            <div class="lg:col-span-2 overflow-x-auto">
+              <div class="text-xs font-bold text-slate-700 mb-2">Partner Loans Payable Back / <span class="ml text-amber-700">പാർട്ണർമാർക്ക് തിരികെ നൽകാനുള്ള ലോൺ കണക്ക്</span></div>
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-stone-200 text-stone-400 uppercase">
-                    <th class="py-2 px-2">Time / <span class="ml">സമയം</span></th>
-                    <th class="py-2 px-2 text-right">App / <span class="ml">ആപ്പ്</span></th>
-                    <th class="py-2 px-2 text-right">Hand / <span class="ml">കയ്യിൽ</span></th>
-                    <th class="py-2 px-2 text-right">Diff / <span class="ml">വ്യത്യാസം</span></th>
+                  <tr class="border-b border-slate-200 text-[10px] uppercase text-slate-400">
+                    <th class="py-2 px-2">Date</th>
+                    <th class="py-2 px-2">Partner</th>
+                    <th class="py-2 px-2">Note</th>
+                    <th class="py-2 px-2 text-right">Loan Given</th>
+                    <th class="py-2 px-2 text-right">Balance Owed</th>
+                    <th class="py-2 px-2 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody id="table-audits" class="divide-y divide-stone-100"></tbody>
+                <tbody id="table-partner-loans" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
@@ -1421,17 +1417,17 @@
       <span class="text-[9px] mt-0.5">Stock</span>
       <span class="ml text-[8px] leading-none">സ്റ്റോക്ക്</span>
     </button>
-    <button onclick="switchTab('sales')" data-tab="sales" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
-      <i data-lucide="receipt" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Bills</span>
-      <span class="ml text-[8px] leading-none">ബിൽ</span>
-    </button>
-    <button onclick="switchTab('parties')" data-tab="parties" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <button onclick="switchTab('parties')" data-tab="parties" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
       <i data-lucide="users" class="w-4 h-4"></i>
       <span class="text-[9px] mt-0.5">Parties</span>
       <span class="ml text-[8px] leading-none">കണക്ക്</span>
     </button>
-    <button onclick="switchTab('accounting')" data-tab="accounting" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <button onclick="switchTab('expenses')" data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
+      <i data-lucide="receipt-text" class="w-4 h-4"></i>
+      <span class="text-[9px] mt-0.5">Expense</span>
+      <span class="ml text-[8px] leading-none">ചെലവ്</span>
+    </button>
+    <button onclick="switchTab('accounting')" data-tab="accounting" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
       <i data-lucide="wallet" class="w-4 h-4"></i>
       <span class="text-[9px] mt-0.5">Cash</span>
       <span class="ml text-[8px] leading-none">ക്യാഷ്</span>
@@ -1653,6 +1649,7 @@
         sales: [],
         expenses: [],
         capitalInjections: [],
+        partnerLoans: [],
         cashAudits: [],
         monthlyClosings: [],
         activities: [
@@ -1772,7 +1769,7 @@
 
     function setTodayInputs() {
       const today = new Date().toISOString().split('T')[0];
-      ['pur-date', 'dry-date', 'exp-date', 'expn-date', 'sale-date', 'cap-date'].forEach(id => {
+      ['pur-date', 'dry-date', 'exp-date', 'expn-date', 'sale-date', 'cap-date', 'loan-date'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = today;
       });
@@ -1910,6 +1907,7 @@
       inventory: { bg: '#2563eb', text: '#1d4ed8' },
       sales: { bg: '#0d9488', text: '#0f766e' },
       parties: { bg: '#9333ea', text: '#7e22ce' },
+      expenses: { bg: '#e11d48', text: '#be123c' },
       accounting: { bg: '#4f46e5', text: '#4338ca' }
     };
 
@@ -2565,20 +2563,51 @@
       showToast(`Added ₹${amount.toLocaleString('en-IN')} partner capital to ${target}!`, 'success');
     });
 
-    window.deleteAcctEntry = async function(entryType, index) {
-      if (entryType === 'capital') {
-        const removed = appState.capitalInjections.splice(index, 1)[0];
-        if (removed) {
-          logActivity(`Removed Capital Entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.partner}) / മൂലധന രേഖ നീക്കം ചെയ്തു`, 'info');
-        }
-      } else if (entryType === 'expense') {
-        const removed = appState.expenses.splice(index, 1)[0];
-        if (removed) {
-          logActivity(`Removed Expense Entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.category.split('/')[0].trim()}) / ചെലവ് രേഖ നീക്കം ചെയ്തു`, 'info');
-        }
+    document.getElementById('form-partner-loan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('loan-date').value || new Date().toISOString().split('T')[0];
+      const partner = document.getElementById('loan-partner').value;
+      const amount = Number(document.getElementById('loan-amount').value);
+      const mode = document.getElementById('loan-mode').value;
+      const note = document.getElementById('loan-note').value.trim() || 'Partner Credit / ലോൺ';
+      if (!appState.partnerLoans) appState.partnerLoans = [];
+
+      appState.partnerLoans.unshift({
+        id: `LN-${Date.now().toString().slice(-5)}`,
+        date,
+        partner,
+        amount,
+        repaid: 0,
+        balance: amount,
+        mode,
+        note
+      });
+
+      logActivity(`Partner Loan: +₹${amount.toLocaleString('en-IN')} from ${partner} (${mode}) / പാർട്ണർ ലോൺ`, 'capital');
+      e.target.reset();
+      document.getElementById('loan-date').value = new Date().toISOString().split('T')[0];
+      await persistState();
+      showToast(`Recorded ₹${amount.toLocaleString('en-IN')} repayable loan from ${partner}!`, 'success');
+    });
+
+    window.repayPartnerLoan = async function(index) {
+      const loan = (appState.partnerLoans || [])[index];
+      if (!loan || Number(loan.balance || 0) <= 0) return;
+      const payAmt = Number(loan.balance);
+      loan.repaid = Number(loan.repaid || 0) + payAmt;
+      loan.balance = 0;
+      logActivity(`Repaid Partner Loan: ₹${payAmt.toLocaleString('en-IN')} back to ${loan.partner} (${loan.mode}) / ലോൺ തിരികെ നൽകി`, 'expense');
+      await persistState();
+      showToast(`Marked ₹${payAmt.toLocaleString('en-IN')} repaid to ${loan.partner}!`, 'success');
+    };
+
+    window.deletePartnerLoan = async function(index) {
+      const removed = (appState.partnerLoans || []).splice(index, 1)[0];
+      if (removed) {
+        logActivity(`Deleted Partner Loan entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.partner})`, 'info');
       }
       await persistState();
-      showToast('Entry deleted & balances updated! / രേഖ നീക്കം ചെയ്തു!', 'success');
+      showToast('Partner loan entry removed!', 'info');
     };
 
     window.cleanDemoKeepPartners = async function() {
@@ -2609,191 +2638,15 @@
         else bankIn += Number(c.amount || 0);
       });
 
-      let totalSalesRev = 0;
-      let estimatedCOGS = 0;
-      const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
-
-      appState.sales.forEach(s => {
-        const total = Number(s.total || 0);
-        const paid = Number(s.paidAmount !== undefined ? s.paidAmount : total);
-        const due = Number(s.balanceDue !== undefined ? s.balanceDue : Math.max(0, total - paid));
-
-        totalSalesRev += total;
-        totalReceivables += due;
-        if (due > 0) unpaidBillsCount++;
-
-        if (s.payMode === 'Cash') cashIn += paid;
-        else bankIn += paid;
-
-        (s.items || []).forEach(item => {
-          const sku = appState.skus.find(k => k.name === item.name || k.id === item.skuId);
-          if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
-            estimatedCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));
-          } else if (item.name.includes('Bulk')) estimatedCOGS += item.qty * oilCost;
-          else if (item.name.includes('Copra')) estimatedCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
-          else if (item.name.includes('Punnack')) estimatedCOGS += item.qty * 25;
-          else if (item.name.includes('Shell')) estimatedCOGS += item.qty * 8;
-          else if (item.name.includes('Husk')) estimatedCOGS += item.qty * 1;
-        });
-      });
-
-      appState.purchases.forEach(p => {
-        const total = Number(p.totalCost || 0);
-        const paid = Number(p.paidAmount !== undefined ? p.paidAmount : total);
-        const due = Number(p.balanceDue !== undefined ? p.balanceDue : Math.max(0, total - paid));
-
-        totalPayables += due;
-        if (due > 0) unpaidPurchasesCount++;
-
-        if (p.payMode === 'Cash') cashOut += paid;
-        else bankOut += paid;
-      });
-
-      let totalOpex = 0;
-      appState.expenses.forEach(ex => {
-        const amt = Number(ex.amount || 0);
-        totalOpex += amt;
-        if (ex.mode === 'Cash') cashOut += amt;
-        else bankOut += amt;
-      });
-
-      const expectedCash = Math.round(cashIn - cashOut);
-      const bankBalance = Math.round(bankIn - bankOut);
-      const grossProfit = Math.round(totalSalesRev - estimatedCOGS);
-      const netProfit = Math.round(grossProfit - totalOpex);
-
-      return {
-        expectedCash,
-        bankBalance,
-        totalReceivables: Math.round(totalReceivables),
-        totalPayables: Math.round(totalPayables),
-        unpaidBillsCount,
-        unpaidPurchasesCount,
-        totalSalesRev: Math.round(totalSalesRev),
-        estimatedCOGS: Math.round(estimatedCOGS),
-        grossProfit,
-        totalOpex: Math.round(totalOpex),
-        netProfit
-      };
-    }
-
-    document.getElementById('audit-physical-cash').addEventListener('input', () => {
-      const { expectedCash } = computeFinancials();
-      const physical = Number(document.getElementById('audit-physical-cash').value || 0);
-      const diff = physical - expectedCash;
-      const el = document.getElementById('audit-diff-preview');
-      el.textContent = `${diff >= 0 ? '+' : ''}₹${diff.toLocaleString('en-IN')}`;
-      el.className = diff === 0 ? 'num-mono text-emerald-700 font-bold' : 'num-mono text-rose-600 font-bold';
-    });
-
-    document.getElementById('form-cash-audit').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const { expectedCash } = computeFinancials();
-      const physical = Number(document.getElementById('audit-physical-cash').value);
-      const diff = physical - expectedCash;
-      const remark = document.getElementById('audit-remark').value.trim() || (diff === 0 ? 'Exact match' : 'Variance noted');
-      const now = new Date();
-      const timeStr = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-      appState.cashAudits.unshift({ time: timeStr, expected: expectedCash, physical, diff, remark });
-      logActivity(`Cash Closing: Hand ₹${physical.toLocaleString('en-IN')} vs App ₹${expectedCash.toLocaleString('en-IN')} (Diff: ₹${diff}) / ക്യാഷ് കണക്കെടുപ്പ്`, 'audit');
-      e.target.reset();
-      await persistState();
-      showToast('Daily Partner Cash Closing saved & synced!', 'success');
-    });
-
-    window.closeMonthlyAccounting = async function() {
-      const monthStr = document.getElementById('close-month-input').value;
-      if (!monthStr) return;
-
-      const monthSales = appState.sales.filter(s => (s.date || '').startsWith(monthStr));
-      const monthExpenses = appState.expenses.filter(ex => (ex.date || '').startsWith(monthStr));
-
-      const salesTotal = monthSales.reduce((acc, s) => acc + Number(s.total || 0), 0);
-      const opexTotal = monthExpenses.reduce((acc, ex) => acc + Number(ex.amount || 0), 0);
-
-      let monthCOGS = 0;
-      const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
-      monthSales.forEach(s => {
-        (s.items || []).forEach(item => {
-          const sku = appState.skus.find(k => k.name === item.name || k.id === item.skuId);
-          if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
-            monthCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));
-          } else if (item.name.includes('Bulk')) monthCOGS += item.qty * oilCost;
-          else if (item.name.includes('Copra')) monthCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
-          else if (item.name.includes('Punnack')) monthCOGS += item.qty * 25;
-        });
-      });
-
-      const netProfit = Math.round(salesTotal - monthCOGS - opexTotal);
-      const stockSnap = `${appState.stock.rawNutsKg}kg Nuts | ${appState.stock.copraKg}kg Copra | ${appState.stock.bulkOilLiters}L Oil`;
-
-      const existingIdx = appState.monthlyClosings.findIndex(m => m.month === monthStr);
-      const entry = {
-        month: monthStr,
-        sales: Math.round(salesTotal),
-        expenses: Math.round(opexTotal + monthCOGS),
-        netProfit,
-        stockSnap
-      };
-      if (existingIdx >= 0) appState.monthlyClosings[existingIdx] = entry;
-      else appState.monthlyClosings.unshift(entry);
-
-      logActivity(`Month-End Closed (${monthStr}): Net Profit ₹${netProfit.toLocaleString('en-IN')} / മാസാവസാന കണക്ക്`, 'audit');
-      await persistState();
-      showToast(`Closed accounting statement for ${monthStr}!`, 'success');
-    };
-
-    window.updatePartnerField = async function(partnerId, field, value) {
-      const p = appState.partners.find(item => item.id === partnerId);
-      if (!p) return;
-      if (field === 'name') {
-        p.name = value.trim() || p.name;
-      } else if (field === 'sharePct') {
-        p.sharePct = Math.max(0, Math.min(100, Number(value || 0)));
-      }
-      await persistState();
-    };
-
-    // ==================== 6. RENDER ALL VIEWS ====================
-    function formatINR(num) {
-      const n = Number(num || 0);
-      return `${n < 0 ? '-' : ''}₹${Math.abs(n).toLocaleString('en-IN')}`;
-    }
-
-    function renderAll() {
-      const fin = computeFinancials();
-
-      // Dashboard Primary Financial & Credit KPIs
-      document.getElementById('dash-cash').textContent = formatINR(fin.expectedCash);
-      document.getElementById('dash-bank-sub').textContent = formatINR(fin.bankBalance);
-      document.getElementById('dash-receivables').textContent = formatINR(fin.totalReceivables);
-      document.getElementById('dash-unpaid-bills-count').textContent = `${fin.unpaidBillsCount} unpaid / partial bills`;
-      document.getElementById('dash-payables').textContent = formatINR(fin.totalPayables);
-      document.getElementById('dash-unpaid-purchases-count').textContent = `${fin.unpaidPurchasesCount} unpaid / partial lots`;
-
-      document.getElementById('dash-profit').textContent = formatINR(fin.netProfit);
-      document.getElementById('dash-profit').className = fin.netProfit >= 0
-        ? 'num-mono text-2xl sm:text-3xl font-bold text-slate-900 mt-3'
-        : 'num-mono text-2xl sm:text-3xl font-bold text-rose-600 mt-3';
-      document.getElementById('dash-sales-sub').textContent = formatINR(fin.totalSalesRev);
-
-      // Secondary Inventory Pools
-      document.getElementById('dash-raw-nuts').textContent = `${appState.stock.rawNutsKg} kg`;
-      document.getElementById('dash-raw-pcs').textContent = Number(appState.stock.rawNutPieces || 0).toLocaleString('en-IN');
-      document.getElementById('dash-nut-cost').textContent = Number(appState.stock.nutAvgCostPerKg || 0).toFixed(1);
-
-      document.getElementById('dash-copra').textContent = `${appState.stock.copraKg} kg`;
-      document.getElementById('dash-copra-cost').textContent = Number(appState.stock.copraAvgCostPerKg || 0).toFixed(1);
-
-      document.getElementById('dash-bulk-oil').textContent = `${appState.stock.bulkOilLiters} L`;
-
-      let packedLiters = 0;
-      let packedUnits = 0;
-      appState.skus.forEach(sku => {
-        if (!sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
-          packedUnits += Number(sku.stock || 0);
-          packedLiters += Number(sku.stock || 0) * sku.litersPerUnit;
+      (appState.partnerLoans || []).forEach(ln => {
+        const given = Number(ln.amount || 0);
+        const repaid = Number(ln.repaid || 0);
+        if (ln.mode === 'Cash') {
+          cashIn += given;
+          cashOut += repaid;
+        } else {
+          bankIn += given;
+          bankOut += repaid;
         }
       });
       document.getElementById('dash-packed-oil').textContent = `${packedLiters.toFixed(1)} L`;
@@ -3046,6 +2899,24 @@
       `).join('') || `<div class="text-xs text-stone-400 py-4 text-center">No farmer records yet</div>`;
 
       // Accounting, Cash Closing, 4 Partners & Month-End Statement
+      const expTabBadge = document.getElementById('exp-tab-total-badge');
+      if (expTabBadge) expTabBadge.textContent = formatINR(fin.totalOpex);
+      const expOnlyTable = document.getElementById('table-expenses-only');
+      if (expOnlyTable) {
+        expOnlyTable.innerHTML = appState.expenses.map((ex, idx) => `
+          <tr>
+            <td class="py-2.5 px-2 font-mono text-xs text-slate-500">${ex.date || '-'}</td>
+            <td class="py-2.5 px-2 font-semibold text-slate-900">${ex.category.split('/')[0].trim()}<div class="ml text-[11px] font-normal text-rose-700">${ex.category.split('/')[1] || ''}</div></td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${ex.note || '-'}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${ex.mode}</td>
+            <td class="py-2.5 px-2 text-right num-mono font-bold text-rose-700">-${formatINR(ex.amount)}</td>
+            <td class="py-2.5 px-2 text-right">
+              <button type="button" onclick="deleteAcctEntry('expense', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">Delete ×</button>
+            </td>
+          </tr>
+        `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No expenses recorded yet / <span class="ml">ചെലവുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല</span></td></tr>`;
+      }
+
       document.getElementById('audit-expected-cash').textContent = formatINR(fin.expectedCash);
       document.getElementById('pl-revenue').textContent = formatINR(fin.totalSalesRev);
       document.getElementById('pl-cogs').textContent = `-${formatINR(fin.estimatedCOGS)}`;
@@ -3055,18 +2926,24 @@
 
       // 4 Partners Capital & Profit Share Rendering
       const partnersList = appState.partners || getEmptyState().partners;
-      const capSelect = document.getElementById('cap-partner');
-      if (capSelect) {
-        const prevPartner = capSelect.value;
-        capSelect.innerHTML = partnersList.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
-        if (prevPartner && partnersList.some(p => p.name === prevPartner)) {
-          capSelect.value = prevPartner;
+      ['cap-partner', 'loan-partner'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (sel) {
+          const prevVal = sel.value;
+          sel.innerHTML = partnersList.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+          if (prevVal && partnersList.some(p => p.name === prevVal)) {
+            sel.value = prevVal;
+          }
         }
-      }
+      });
 
       let totalAllCapital = 0;
       const partnerCapitalMap = {};
-      partnersList.forEach(p => { partnerCapitalMap[p.name.toUpperCase()] = 0; });
+      const partnerLoanMap = {};
+      partnersList.forEach(p => {
+        partnerCapitalMap[p.name.toUpperCase()] = 0;
+        partnerLoanMap[p.name.toUpperCase()] = 0;
+      });
 
       appState.capitalInjections.forEach(c => {
         const amt = Number(c.amount || 0);
@@ -3078,6 +2955,12 @@
           const matched = partnersList.find(p => key.includes(p.name.toUpperCase()));
           if (matched) partnerCapitalMap[matched.name.toUpperCase()] += amt;
         }
+      });
+
+      (appState.partnerLoans || []).forEach(ln => {
+        const bal = Number(ln.balance || 0);
+        const key = (ln.partner || '').trim().toUpperCase();
+        if (partnerLoanMap[key] !== undefined) partnerLoanMap[key] += bal;
       });
 
       const totalCapEl = document.getElementById('acct-total-capital');
@@ -3096,14 +2979,16 @@
       if (partnersTable) {
         partnersTable.innerHTML = partnersList.map(p => {
           const invested = partnerCapitalMap[p.name.toUpperCase()] || 0;
+          const loanOwed = partnerLoanMap[p.name.toUpperCase()] || 0;
           const shareAmt = Math.round((fin.netProfit * Number(p.sharePct || 0)) / 100);
           return `
             <tr>
               <td class="py-2.5 px-2">
                 <input type="text" value="${p.name}" onchange="updatePartnerField('${p.id}', 'name', this.value)"
-                  class="w-44 sm:w-56 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900 text-xs sm:text-sm bg-slate-50 focus:bg-white outline-none" />
+                  class="w-40 sm:w-52 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900 text-xs sm:text-sm bg-slate-50 focus:bg-white outline-none" />
               </td>
               <td class="py-2.5 px-2 text-right num-mono font-bold text-blue-700">${formatINR(invested)}</td>
+              <td class="py-2.5 px-2 text-right num-mono font-bold ${loanOwed > 0 ? 'text-amber-700' : 'text-slate-400'}">${formatINR(loanOwed)}</td>
               <td class="py-2.5 px-2 text-right">
                 <div class="inline-flex items-center gap-1">
                   <input type="number" value="${p.sharePct}" min="0" max="100" step="1" onchange="updatePartnerField('${p.id}', 'sharePct', this.value)"
@@ -3115,6 +3000,26 @@
             </tr>
           `;
         }).join('');
+      }
+
+      const loansTableEl = document.getElementById('table-partner-loans');
+      if (loansTableEl) {
+        loansTableEl.innerHTML = (appState.partnerLoans || []).map((ln, idx) => {
+          const bal = Number(ln.balance || 0);
+          return `
+            <tr>
+              <td class="py-2 px-2 font-mono text-slate-500">${ln.date}</td>
+              <td class="py-2 px-2 font-bold text-slate-900">${ln.partner}</td>
+              <td class="py-2 px-2 text-slate-600">${ln.note} (${ln.mode})</td>
+              <td class="py-2 px-2 text-right num-mono">${formatINR(ln.amount)}</td>
+              <td class="py-2 px-2 text-right num-mono font-bold ${bal > 0 ? 'text-amber-700' : 'text-emerald-700'}">${bal > 0 ? formatINR(bal) : 'Repaid'}</td>
+              <td class="py-2 px-2 text-right space-x-1">
+                ${bal > 0 ? `<button type="button" onclick="repayPartnerLoan(${idx})" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Repay</button>` : ''}
+                <button type="button" onclick="deletePartnerLoan(${idx})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">×</button>
+              </td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="6" class="py-4 text-center text-slate-400">No partner loans recorded</td></tr>`;
       }
 
       document.getElementById('table-audits').innerHTML = appState.cashAudits.map(a => `

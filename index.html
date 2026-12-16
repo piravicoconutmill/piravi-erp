@@ -1078,6 +1078,47 @@
                   <th class="py-2.5 px-2 text-right">Balance Due / <span class="ml">ബാക്കി</span></th>
                   <th class="py-2.5 px-2 text-right">Collect / Share</th>
                 </tr>
+              </thead>
+              <tbody id="table-sales" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. CUSTOMERS & FARMERS DIRECTORY ==================== -->
+      <section id="tab-parties" class="tab-section hidden space-y-6">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Customers & Farmers Ledger / <span class="ml text-purple-600">കടകളും കർഷക കണക്കുകളും</span></h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Live balance summary of every shop/customer and coconut farmer / <span class="ml">ഓരോ കടയിൽ നിന്നും വരാനുള്ളതും കർഷകർക്ക് കൊടുക്കാനുള്ളതും</span></p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Customers / Shops List -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-amber-500 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                <i data-lucide="store" class="w-4 h-4 text-amber-600"></i>
+                <span>Customers & Shops / <span class="ml text-amber-700">കടകളും കസ്റ്റമർമാരും</span></span>
+              </h2>
+              <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">Receivables</span>
+            </div>
+            <div id="party-customers-list" class="space-y-3 max-h-[460px] overflow-y-auto"></div>
+          </div>
+
+          <!-- Farmers / Coconut Suppliers List -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 border-t-4 border-t-rose-500 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                <i data-lucide="sprout" class="w-4 h-4 text-rose-600"></i>
+                <span>Farmers & Suppliers / <span class="ml text-rose-700">തേങ്ങ നൽകുന്ന കർഷകർ</span></span>
+              </h2>
+              <span class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">Payables</span>
+            </div>
+            <div id="party-farmers-list" class="space-y-3 max-h-[460px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== 7. EXPENSES & LABOR ==================== -->
       <section id="tab-expenses" class="tab-section hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2649,6 +2690,211 @@
           bankOut += repaid;
         }
       });
+
+      appState.purchases.forEach(p => {
+        const paid = Number(p.paidAmount !== undefined ? p.paidAmount : p.totalCost);
+        const due = Number(p.balanceDue || 0);
+        if (p.payMode === 'Cash') cashOut += paid;
+        else bankOut += paid;
+        if (due > 0) {
+          totalPayables += due;
+          unpaidPurchasesCount++;
+        }
+      });
+
+      let totalSalesRev = 0;
+      let estimatedCOGS = 0;
+      const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
+
+      appState.sales.forEach(s => {
+        const rev = Number(s.total || 0);
+        const paid = Number(s.paidAmount !== undefined ? s.paidAmount : rev);
+        const due = Number(s.balanceDue || 0);
+        totalSalesRev += rev;
+
+        if (s.payMode === 'Cash') cashIn += paid;
+        else bankIn += paid;
+
+        if (due > 0) {
+          totalReceivables += due;
+          unpaidBillsCount++;
+        }
+
+        (s.items || []).forEach(item => {
+          const sku = appState.skus.find(k => k.id === item.skuId || k.name === item.name);
+          if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
+            estimatedCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));
+          } else if (item.name && item.name.includes('Bulk')) {
+            estimatedCOGS += item.qty * oilCost;
+          } else if (item.name && item.name.includes('Copra')) {
+            estimatedCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
+          } else if (item.name && item.name.includes('Punnack')) {
+            estimatedCOGS += item.qty * 25;
+          }
+        });
+      });
+
+      let totalOpex = 0;
+      appState.expenses.forEach(ex => {
+        const amt = Number(ex.amount || 0);
+        totalOpex += amt;
+        if (ex.mode === 'Cash') cashOut += amt;
+        else bankOut += amt;
+      });
+
+      const expectedCash = Math.max(0, cashIn - cashOut);
+      const bankBalance = bankIn - bankOut;
+      const grossProfit = totalSalesRev - estimatedCOGS;
+      const netProfit = grossProfit - totalOpex;
+
+      return {
+        expectedCash,
+        bankBalance,
+        totalReceivables,
+        totalPayables,
+        unpaidBillsCount,
+        unpaidPurchasesCount,
+        totalSalesRev,
+        estimatedCOGS,
+        grossProfit,
+        totalOpex,
+        netProfit
+      };
+    }
+
+    function formatINR(num) {
+      const n = Math.round(Number(num || 0));
+      return (n < 0 ? '-₹' : '₹') + Math.abs(n).toLocaleString('en-IN');
+    }
+
+    document.getElementById('audit-physical-cash').addEventListener('input', () => {
+      const fin = computeFinancials();
+      const phys = Number(document.getElementById('audit-physical-cash').value || 0);
+      const diff = phys - fin.expectedCash;
+      const el = document.getElementById('audit-diff-preview');
+      el.textContent = diff === 0 ? '₹0 (Exact)' : `${diff > 0 ? '+' : ''}${formatINR(diff)}`;
+      el.className = `num-mono ${diff === 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+    });
+
+    document.getElementById('form-cash-audit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fin = computeFinancials();
+      const physical = Number(document.getElementById('audit-physical-cash').value);
+      const diff = physical - fin.expectedCash;
+      const remark = document.getElementById('audit-remark').value.trim() || (diff === 0 ? 'Exact tally / കൃത്യം' : 'Variance noted');
+      const now = new Date();
+      const timeStr = `${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+      appState.cashAudits.unshift({ time: timeStr, expected: fin.expectedCash, physical, diff, remark });
+      logActivity(`Daily Cash Closing: Hand ₹${physical.toLocaleString('en-IN')} (Diff: ${formatINR(diff)}) / ക്യാഷ് കണക്കെടുപ്പ്`, 'info');
+      e.target.reset();
+      await persistState();
+      showToast('Daily cash closing saved! / കണക്കെടുപ്പ് സേവ് ചെയ്തു!', 'success');
+    });
+
+    window.updatePartnerField = async function(partnerId, field, rawVal) {
+      const partnersList = appState.partners || getEmptyState().partners;
+      const partner = partnersList.find(p => p.id === partnerId);
+      if (!partner) return;
+      if (field === 'name') {
+        const clean = (rawVal || '').trim();
+        if (clean) partner.name = clean.toUpperCase();
+      } else if (field === 'sharePct') {
+        partner.sharePct = Math.max(0, Math.min(100, Number(rawVal || 0)));
+      }
+      appState.partners = partnersList;
+      await persistState();
+      showToast('Partner share updated! / പാർട്ണർ വിഹിതം പുതുക്കി!', 'success');
+    };
+
+    window.deleteAcctEntry = async function(type, index) {
+      if (type === 'capital') {
+        const removed = appState.capitalInjections.splice(index, 1)[0];
+        if (removed) logActivity(`Deleted Capital entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.partner}) / മൂലധനം നീക്കി`, 'info');
+      } else if (type === 'expense') {
+        const removed = appState.expenses.splice(index, 1)[0];
+        if (removed) logActivity(`Deleted Expense entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.category.split('/')[0].trim()}) / ചെലവ് നീക്കി`, 'info');
+      }
+      await persistState();
+      showToast('Entry deleted & balances recalculated! / രേഖ നീക്കം ചെയ്തു!', 'success');
+    };
+
+    window.closeMonthlyAccounting = async function() {
+      const monthStr = document.getElementById('close-month-input').value;
+      if (!monthStr) return;
+
+      let monthSales = 0;
+      let monthCOGS = 0;
+      const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
+
+      appState.sales.filter(s => (s.date || '').startsWith(monthStr)).forEach(s => {
+        monthSales += Number(s.total || 0);
+        (s.items || []).forEach(item => {
+          const sku = appState.skus.find(k => k.id === item.skuId || k.name === item.name);
+          if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
+            monthCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));
+          } else if (item.name && item.name.includes('Bulk')) {
+            monthCOGS += item.qty * oilCost;
+          } else if (item.name && item.name.includes('Copra')) {
+            monthCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
+          } else if (item.name && item.name.includes('Punnack')) {
+            monthCOGS += item.qty * 25;
+          }
+        });
+      });
+
+      const monthOpex = appState.expenses
+        .filter(ex => (ex.date || '').startsWith(monthStr))
+        .reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
+
+      const monthNet = monthSales - monthCOGS - monthOpex;
+      const stockSnap = `Nuts: ${appState.stock.rawNutsKg}kg | Copra: ${appState.stock.copraKg}kg | Bulk Oil: ${appState.stock.bulkOilLiters}L`;
+
+      appState.monthlyClosings = appState.monthlyClosings.filter(m => m.month !== monthStr);
+      appState.monthlyClosings.unshift({
+        month: monthStr,
+        sales: monthSales,
+        expenses: monthCOGS + monthOpex,
+        netProfit: monthNet,
+        stockSnap
+      });
+
+      logActivity(`Month-End Closed (${monthStr}): Net Profit ${formatINR(monthNet)} / മാസാവസാന കണക്ക്`, 'info');
+      await persistState();
+      showToast(`Month ${monthStr} closed & archived!`, 'success');
+    };
+
+    // ==================== 6. MASTER UI RENDERER ====================
+    function renderAll() {
+      const fin = computeFinancials();
+
+      // Dashboard KPIs
+      document.getElementById('dash-cash').textContent = formatINR(fin.expectedCash);
+      document.getElementById('dash-bank-sub').textContent = formatINR(fin.bankBalance);
+      document.getElementById('dash-receivables').textContent = formatINR(fin.totalReceivables);
+      document.getElementById('dash-unpaid-bills-count').textContent = `${fin.unpaidBillsCount} unpaid bills / പിരിക്കാനുള്ള ബില്ലുകൾ`;
+      document.getElementById('dash-payables').textContent = formatINR(fin.totalPayables);
+      document.getElementById('dash-unpaid-purchases-count').textContent = `${fin.unpaidPurchasesCount} unpaid lots / നൽകാനുള്ളവ`;
+      document.getElementById('dash-profit').textContent = formatINR(fin.netProfit);
+      document.getElementById('dash-profit').className = `num-mono text-2xl sm:text-3xl font-bold mt-2 ${fin.netProfit >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+      document.getElementById('dash-sales-sub').textContent = formatINR(fin.totalSalesRev);
+
+      // Stock Pools
+      document.getElementById('dash-raw-nuts').textContent = `${appState.stock.rawNutsKg} kg`;
+      document.getElementById('dash-raw-pcs').textContent = appState.stock.rawNutPieces;
+      document.getElementById('dash-nut-cost').textContent = Number(appState.stock.nutAvgCostPerKg || 0).toFixed(1);
+      document.getElementById('dash-copra').textContent = `${appState.stock.copraKg} kg`;
+      document.getElementById('dash-copra-cost').textContent = Number(appState.stock.copraAvgCostPerKg || 0).toFixed(1);
+      document.getElementById('dash-bulk-oil').textContent = `${appState.stock.bulkOilLiters} L`;
+
+      let packedLiters = 0;
+      let packedUnits = 0;
+      appState.skus.forEach(sku => {
+        if (!sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
+          packedUnits += Number(sku.stock || 0);
+          packedLiters += Number(sku.stock || 0) * Number(sku.litersPerUnit || 0);
+        }
+      });
       document.getElementById('dash-packed-oil').textContent = `${packedLiters.toFixed(1)} L`;
       document.getElementById('dash-packed-units').textContent = packedUnits;
 
@@ -2918,11 +3164,12 @@
       }
 
       document.getElementById('audit-expected-cash').textContent = formatINR(fin.expectedCash);
-      document.getElementById('pl-revenue').textContent = formatINR(fin.totalSalesRev);
-      document.getElementById('pl-cogs').textContent = `-${formatINR(fin.estimatedCOGS)}`;
-      document.getElementById('pl-gross').textContent = formatINR(fin.grossProfit);
-      document.getElementById('pl-opex').textContent = `-${formatINR(fin.totalOpex)}`;
-      document.getElementById('pl-net').textContent = formatINR(fin.netProfit);
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('pl-revenue', formatINR(fin.totalSalesRev));
+      setTxt('pl-cogs', `-${formatINR(fin.estimatedCOGS)}`);
+      setTxt('pl-gross', formatINR(fin.grossProfit));
+      setTxt('pl-opex', `-${formatINR(fin.totalOpex)}`);
+      setTxt('pl-net', formatINR(fin.netProfit));
 
       // 4 Partners Capital & Profit Share Rendering
       const partnersList = appState.partners || getEmptyState().partners;
@@ -3019,17 +3266,20 @@
               </td>
             </tr>
           `;
-        }).join('') || `<tr><td colspan="6" class="py-4 text-center text-slate-400">No partner loans recorded</td></tr>`;
+        }).join('') || `<tr><td colspan="6" class="py-3 text-center text-slate-400">No partner loans recorded</td></tr>`;
       }
 
-      document.getElementById('table-audits').innerHTML = appState.cashAudits.map(a => `
-        <tr>
-          <td class="py-2 px-2 text-stone-600">${a.time}<div class="text-[10px] text-stone-400">${a.remark}</div></td>
-          <td class="py-2 px-2 text-right num-mono">${formatINR(a.expected)}</td>
-          <td class="py-2 px-2 text-right num-mono font-semibold">${formatINR(a.physical)}</td>
-          <td class="py-2 px-2 text-right num-mono font-bold ${a.diff === 0 ? 'text-emerald-700' : 'text-rose-600'}">${a.diff === 0 ? '₹0' : formatINR(a.diff)}</td>
-        </tr>
-      `).join('');
+      const auditsTableEl = document.getElementById('table-audits');
+      if (auditsTableEl) {
+        auditsTableEl.innerHTML = appState.cashAudits.map(a => `
+          <tr>
+            <td class="py-2 px-2 text-stone-600">${a.time}<div class="text-[10px] text-stone-400">${a.remark}</div></td>
+            <td class="py-2 px-2 text-right num-mono">${formatINR(a.expected)}</td>
+            <td class="py-2 px-2 text-right num-mono font-semibold">${formatINR(a.physical)}</td>
+            <td class="py-2 px-2 text-right num-mono font-bold ${a.diff === 0 ? 'text-emerald-700' : 'text-rose-600'}">${a.diff === 0 ? '₹0' : formatINR(a.diff)}</td>
+          </tr>
+        `).join('');
+      }
 
       // Expenses & Capital Register Table (Allows deleting mistaken entries)
       const acctEntriesEl = document.getElementById('table-acct-entries');

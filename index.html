@@ -678,13 +678,17 @@
                     <input type="number" id="dry-nut-rate" step="any" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5">
+                                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-1">Coconuts (Nos) / <span class="ml">എണ്ണം</span></label>
+                    <input type="number" id="dry-pieces" step="1" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
+                  </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-stone-600 mb-1">Shells (kg) / <span class="ml">ചിരട്ട (25%)</span></label>
                     <input type="number" id="dry-shells" step="any" min="0" placeholder="Auto" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-stone-600 mb-1">Extra Batch Cost (₹, Optional)</label>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-1">Extra Cost (₹)</label>
                     <input type="number" id="dry-cost" step="any" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs num-mono bg-white" />
                   </div>
                 </div>
@@ -2198,12 +2202,13 @@
       const inputKg = Number(document.getElementById('dry-input').value);
       const outputKg = Number(document.getElementById('dry-output').value);
       const manualNutRate = Number(document.getElementById('dry-nut-rate').value || 0);
+            const manualPieces = Number(document.getElementById('dry-pieces')?.value || 0);
       const manualShells = Number(document.getElementById('dry-shells').value || 0);
       const cost = Number(document.getElementById('dry-cost').value || 0);
 
       const nutRate = manualNutRate > 0 ? manualNutRate : Number(appState.stock.nutAvgCostPerKg || 50);
       const shellsKg = manualShells > 0 ? manualShells : Number((inputKg * 0.25).toFixed(1));
-      const autoHusk = Math.round(inputKg * 2);
+            const autoHusk = manualPieces > 0 ? manualPieces : Math.round(inputKg * 2);
 
       if (inputKg > Number(appState.stock.rawNutsKg || 0)) {
         showToast(`Warning: Using ${inputKg} kg (current stock: ${appState.stock.rawNutsKg} kg)`, 'info');

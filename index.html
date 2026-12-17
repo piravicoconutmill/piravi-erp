@@ -2622,6 +2622,39 @@
       const url = waPhone ? `https://wa.me/${waPhone}?text=${text}` : `https://wa.me/?text=${text}`;
       window.open(url, '_blank');
     };
+    window.deleteSaleEntry = async function(saleId) {
+      const idx = appState.sales.findIndex(s => s.id === saleId);
+      if (idx === -1) return;
+      const removed = appState.sales.splice(idx, 1)[0];
+
+      // Restore sold stock back to inventory
+      (removed.items || []).forEach(it => {
+        const qty = Number(it.qty || 0);
+        if (it.id === 'copra') appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + qty).toFixed(2));
+        else if (it.id === 'shells') appState.stock.shellsKg = Number((Number(appState.stock.shellsKg || 0) + qty).toFixed(2));
+        else if (it.id === 'punnack') appState.stock.punnackKg = Number((Number(appState.stock.punnackKg || 0) + qty).toFixed(2));
+        else if (it.id === 'husk') appState.stock.huskPcs = Number(appState.stock.huskPcs || 0) + qty;
+        else if (it.id === 'bulk_oil') appState.stock.bulkOilLiters = Number((Number(appState.stock.bulkOilLiters || 0) + qty).toFixed(2));
+        else {
+          const sku = (appState.skus || []).find(k => k.id === it.id);
+          if (sku) sku.stock = Number(sku.stock || 0) + qty;
+        }
+      });
+
+      // Reverse the received payment from Cash or Bank
+      const paidAmt = Number(removed.paidAmount || removed.paid || 0);
+      if (paidAmt > 0 && appState.cash) {
+        if ((removed.payAccount || removed.account || '').toLowerCase().includes('bank')) {
+          appState.cash.bankBalance = Number((Number(appState.cash.bankBalance || 0) - paidAmt).toFixed(2));
+        } else {
+          appState.cash.cashInHand = Number((Number(appState.cash.cashInHand || 0) - paidAmt).toFixed(2));
+        }
+      }
+
+      logActivity(`Deleted Bill #${removed.id} (${removed.customer}) / ബിൽ നീക്കി`, 'info');
+      await persistState();
+      showToast(`Bill #${removed.id} deleted & stock/cash restored!`, 'info');
+    };
 
     // ==================== 5. ACCOUNTS, CASH CLOSING, CAPITAL & MONTH-END ====================
     document.getElementById('form-expense').addEventListener('submit', async (e) => {
@@ -3167,6 +3200,7 @@
               ${collectBtn}
               <button onclick="previewSaleReceipt('${s.id}')" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-medium">View</button>
               <button onclick="shareReceiptWhatsApp('${s.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">WA</button>
+              <button type="button" onclick="deleteSaleEntry('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">×</button>
             </td>
           </tr>
         `;

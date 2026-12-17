@@ -2165,7 +2165,7 @@
         appState.stock.rawNutsKg = Math.max(0, Number((Number(appState.stock.rawNutsKg || 0) - Number(removed.weightKg || 0)).toFixed(2)));
         appState.stock.rawNutPieces = Math.max(0, Number(appState.stock.rawNutPieces || 0) - Number(removed.pieces || 0));
         let remWeight = 0, remVal = 0;
-        appState.purchases.forEach(p => { remWeight += Number(p.weightKg || 0); remVal += Number(p.totalCost || 0); });
+       appState.purchases.forEach(p => { if (Number(p.weightKg || 0) > 0) { remWeight += Number(p.weightKg || 0); remVal += Number(p.totalCost || 0); } });
         appState.stock.nutAvgCostPerKg = remWeight > 0 ? Number((remVal / remWeight).toFixed(2)) : 50;
         logActivity(`Deleted Intake ${removed.id} (${removed.supplier}) / തേങ്ങ വരവ് നീക്കി`, 'info');
       }
@@ -3045,7 +3045,7 @@
       updateDryingPreview();
       updateExpellingPreview();
 
-      document.getElementById('table-batches').innerHTML = appState.batches.map(b => `
+           document.getElementById('table-batches').innerHTML = appState.batches.map((b, idx) => `
         <tr>
           <td class="py-2.5 px-2"><div class="font-mono font-semibold text-stone-900">${b.id}</div><div class="text-[11px] text-stone-400">${b.date}</div></td>
           <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-md text-xs font-medium ${b.stage.includes('Copra') ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}">${b.stage}</span></td>
@@ -3054,8 +3054,12 @@
           <td class="py-2.5 px-2 text-stone-500 text-xs">${b.byproduct}</td>
           <td class="py-2.5 px-2 num-mono font-semibold text-piravi-700">${b.yieldPct}</td>
           <td class="py-2.5 px-2 text-right num-mono font-semibold">${b.unitCost}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="editBatchEntry(${idx})" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">Edit</button>
+            <button type="button" onclick="deleteBatchEntry(${idx})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">×</button>
+          </td>
         </tr>
-      `).join('') || `<tr><td colspan="7" class="py-6 text-center text-stone-400">No batches run yet / <span class="ml">ബാച്ചുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല</span></td></tr>`;
+      `).join('') || `<tr><td colspan="8" class="py-6 text-center text-stone-400">No batches run yet / <span class="ml">ബാച്ചുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല</span></td></tr>`;
 
       // Inventory & Packaging Materials
       document.getElementById('inv-bulk-avail').textContent = `${appState.stock.bulkOilLiters} L`;

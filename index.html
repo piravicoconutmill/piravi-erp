@@ -276,6 +276,29 @@
           <div class="ml text-[11px] opacity-75">കണക്കുകൾ & ക്യാഷ്</div>
         </div>
       </button>
+            <button onclick="switchTab('assets')" data-tab="assets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="leading-tight">Capital Assets</div>
+          <div class="ml text-[11px] opacity-75">ആസ്തികൾ & മെഷിനറി</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('liabilities')" data-tab="liabilities" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="scale" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="leading-tight">Liabilities & Loans</div>
+          <div class="ml text-[11px] opacity-75">കടങ്ങളും ലോണുകളും</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('reports')" data-tab="reports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="leading-tight">PDF Report</div>
+          <div class="ml text-[11px] opacity-75">പിഡിഎഫ് റിപ്പോർട്ട്</div>
+        </div>
+      </button>
     </nav>
 
     <div class="p-4 border-t border-slate-100 space-y-2.5">
@@ -1449,7 +1472,105 @@
           </div>
         </div>
       </section>
+      <!-- 8. CAPITAL ASSETS SECTION -->
+      <section id="tab-assets" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Capital Assets / <span class="ml text-indigo-600">മിൽ ആസ്തികളും മെഷിനറിയും</span></h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track shed, machinery, expeller, dryer, vehicles & equipment.</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold text-sm">
+            Total Asset Value: <span id="assets-total-badge" class="num-mono">₹0</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form id="form-asset" class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm space-y-3">
+            <h2 class="font-bold text-base text-stone-900">+ Add Capital Asset / <span class="ml">പുതിയ ആസ്തി</span></h2>
+            <input type="date" id="asset-date" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <input type="text" id="asset-name" required placeholder="e.g. Electric Copra Dryer, Shed" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="asset-category" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm bg-white">
+                <option value="Shed & Building">Shed & Building</option>
+                <option value="Machinery">Machinery</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Vehicle">Vehicle</option>
+                <option value="Other">Other</option>
+              </select>
+              <input type="number" id="asset-value" step="any" min="0" required placeholder="Value (₹)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono" />
+            </div>
+            <input type="text" id="asset-note" placeholder="e.g. Brought by Irshad & Irfan / Bought Cash" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Save Asset / <span class="ml">സേവ് ചെയ്യുക</span></button>
+          </form>
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-stone-200 text-[11px] uppercase text-stone-400">
+                  <th class="py-2 px-2">Date</th><th class="py-2 px-2">Asset Name</th><th class="py-2 px-2">Category</th><th class="py-2 px-2">Note</th><th class="py-2 px-2 text-right">Value</th><th class="py-2 px-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="table-assets" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
+      <!-- 9. LIABILITIES & LOANS SECTION -->
+      <section id="tab-liabilities" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Liabilities & Loans / <span class="ml text-rose-600">കടങ്ങളും ലോണുകളും</span></h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track friend loans, partner loans, bank loans & other payables.</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-bold text-sm">
+            Total Pending Liability: <span id="liabilities-total-badge" class="num-mono">₹0</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form id="form-liability" class="bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm space-y-3">
+            <h2 class="font-bold text-base text-stone-900">+ Add Liability / <span class="ml">പുതിയ ലോൺ / കടം</span></h2>
+            <input type="date" id="liab-date" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <input type="text" id="liab-lender" required placeholder="e.g. Friend Loan, Fasil, Bank" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="liab-type" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm bg-white">
+                <option value="Outside / Friend Loan">Friend Loan</option>
+                <option value="Partner Loan">Partner Loan</option>
+                <option value="Bank Loan">Bank Loan</option>
+                <option value="Other Payable">Other Payable</option>
+              </select>
+              <input type="number" id="liab-amount" step="any" min="0" required placeholder="Amount (₹)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono" />
+            </div>
+            <input type="text" id="liab-note" placeholder="e.g. Working capital loan (Repayable)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Save Liability / <span class="ml">സേവ് ചെയ്യുക</span></button>
+          </form>
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-stone-200 text-[11px] uppercase text-stone-400">
+                  <th class="py-2 px-2">Date</th><th class="py-2 px-2">Lender</th><th class="py-2 px-2">Type</th><th class="py-2 px-2 text-right">Amount</th><th class="py-2 px-2 text-right">Status</th><th class="py-2 px-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="table-liabilities" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. PDF REPORT SECTION -->
+      <section id="tab-reports" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">PDF Report / <span class="ml text-emerald-600">പിഡിഎഫ് റിപ്പോർട്ട്</span></h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">One-click A4 printable balance summary for Abu Dhabi & Kadampuzha partners.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="renderPdfReport()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold">Refresh</button>
+            <button type="button" onclick="printPdfReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="printer" class="w-4 h-4"></i><span>Download / Print PDF</span>
+            </button>
+          </div>
+        </div>
+        <div id="pdf-report-preview" class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-5 text-sm"></div>
+      </section>
     </div>
   </main>
 
@@ -3489,7 +3610,103 @@
       setTodayInputs();
       renderSaleCart();
       initStorageEngine();
+      if (typeof renderAssetsAndLiabilities === 'function') renderAssetsAndLiabilities();
     });
+        // --- CAPITAL ASSETS, LIABILITIES & PDF REPORT ---
+    document.getElementById('form-asset')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.assets) appState.assets = [];
+      appState.assets.unshift({
+        id: `AST-${Date.now().toString().slice(-4)}`,
+        date: document.getElementById('asset-date').value || new Date().toISOString().split('T')[0],
+        name: document.getElementById('asset-name').value.trim(),
+        category: document.getElementById('asset-category').value,
+        value: Number(document.getElementById('asset-value').value || 0),
+        note: document.getElementById('asset-note').value.trim()
+      });
+      e.target.reset();
+      await persistState();
+      renderAssetsAndLiabilities();
+      showToast('Capital Asset saved!', 'success');
+    });
+
+    window.deleteAssetEntry = async function(idx) {
+      if (!appState.assets) return;
+      appState.assets.splice(idx, 1);
+      await persistState();
+      renderAssetsAndLiabilities();
+    };
+
+    document.getElementById('form-liability')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!appState.liabilities) appState.liabilities = [];
+      appState.liabilities.unshift({
+        id: `LIB-${Date.now().toString().slice(-4)}`,
+        date: document.getElementById('liab-date').value || new Date().toISOString().split('T')[0],
+        lender: document.getElementById('liab-lender').value.trim(),
+        type: document.getElementById('liab-type').value,
+        amount: Number(document.getElementById('liab-amount').value || 0),
+        note: document.getElementById('liab-note').value.trim(),
+        status: 'Pending'
+      });
+      e.target.reset();
+      await persistState();
+      renderAssetsAndLiabilities();
+      showToast('Liability saved!', 'success');
+    });
+
+    window.toggleLiabilityStatus = async function(idx) {
+      if (!appState.liabilities || !appState.liabilities[idx]) return;
+      appState.liabilities[idx].status = appState.liabilities[idx].status === 'Repaid' ? 'Pending' : 'Repaid';
+      await persistState();
+      renderAssetsAndLiabilities();
+    };
+
+    window.deleteLiabilityEntry = async function(idx) {
+      if (!appState.liabilities) return;
+      appState.liabilities.splice(idx, 1);
+      await persistState();
+      renderAssetsAndLiabilities();
+    };
+
+    window.renderAssetsAndLiabilities = function() {
+      const assets = appState.assets || [];
+      const liabilities = appState.liabilities || [];
+      const totalAssets = assets.reduce((s, a) => s + Number(a.value || 0), 0);
+      const totalPendingLiab = liabilities.filter(l => l.status !== 'Repaid').reduce((s, l) => s + Number(l.amount || 0), 0);
+      const ab = document.getElementById('assets-total-badge');
+      if (ab) ab.textContent = formatINR(totalAssets);
+      const lb = document.getElementById('liabilities-total-badge');
+      if (lb) lb.textContent = formatINR(totalPendingLiab);
+
+      const ta = document.getElementById('table-assets');
+      if (ta) ta.innerHTML = assets.map((a, i) => `<tr><td class="py-2 px-2 text-xs text-stone-500">${a.date}</td><td class="py-2 px-2 font-semibold">${a.name}</td><td class="py-2 px-2 text-xs">${a.category}</td><td class="py-2 px-2 text-xs text-stone-500">${a.note || '-'}</td><td class="py-2 px-2 text-right font-mono font-bold text-indigo-700">${formatINR(a.value)}</td><td class="py-2 px-2 text-right"><button type="button" onclick="deleteAssetEntry(${i})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">×</button></td></tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-stone-400">No capital assets added yet</td></tr>`;
+
+      const tl = document.getElementById('table-liabilities');
+      if (tl) tl.innerHTML = liabilities.map((l, i) => `<tr><td class="py-2 px-2 text-xs text-stone-500">${l.date}</td><td class="py-2 px-2 font-semibold">${l.lender}<div class="text-[11px] font-normal text-stone-400">${l.note || ''}</div></td><td class="py-2 px-2 text-xs">${l.type}</td><td class="py-2 px-2 text-right font-mono font-bold text-rose-700">${formatINR(l.amount)}</td><td class="py-2 px-2 text-right"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${l.status === 'Repaid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${l.status || 'Pending'}</span></td><td class="py-2 px-2 text-right whitespace-nowrap space-x-1"><button type="button" onclick="toggleLiabilityStatus(${i})" class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 text-[11px] font-semibold">${l.status === 'Repaid' ? 'Undo' : 'Repay'}</button><button type="button" onclick="deleteLiabilityEntry(${i})" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">×</button></td></tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-stone-400">No liabilities recorded yet</td></tr>`;
+      renderPdfReport();
+    };
+
+    window.renderPdfReport = function() {
+      const c = document.getElementById('pdf-report-preview');
+      if (!c) return;
+      const totalAssets = (appState.assets || []).reduce((s, a) => s + Number(a.value || 0), 0);
+      const totalPendingLiab = (appState.liabilities || []).filter(l => l.status !== 'Repaid').reduce((s, l) => s + Number(l.amount || 0), 0);
+      const totalSales = (appState.sales || []).reduce((s, x) => s + Number(x.grandTotal || x.total || 0), 0);
+      const totalPurchases = (appState.purchases || []).reduce((s, x) => s + Number(x.totalCost || 0), 0);
+      const totalExpenses = (appState.expenses || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const netProfit = totalSales - totalPurchases - totalExpenses;
+      const cashTotal = Number(appState.cash?.cashInHand || 0) + Number(appState.cash?.bankBalance || 0);
+      c.innerHTML = `<div class="border-b border-stone-200 pb-3 flex justify-between"><div><h2 class="text-xl font-extrabold">PIRAVI (പിറവി) COCONUT MILL — EXECUTIVE REPORT</h2><p class="text-xs text-stone-500">Kadampuzha, Malappuram • ${new Date().toLocaleDateString('en-IN')}</p></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Cash + Bank</div><div class="font-mono font-bold text-base">${formatINR(cashTotal)}</div></div><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200"><div class="text-[11px] text-indigo-700 font-semibold">Capital Assets</div><div class="font-mono font-bold text-base">${formatINR(totalAssets)}</div></div><div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] text-rose-700 font-semibold">Pending Liabilities</div><div class="font-mono font-bold text-base">${formatINR(totalPendingLiab)}</div></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800 font-semibold">Net Profit</div><div class="font-mono font-bold text-base">${formatINR(netProfit)}</div></div></div><div class="space-y-1.5 text-xs border border-stone-200 rounded-xl p-3"><div class="flex justify-between"><span>Total Sales Revenue:</span><strong class="font-mono">${formatINR(totalSales)}</strong></div><div class="flex justify-between"><span>Total Coconut Purchases:</span><strong class="font-mono">${formatINR(totalPurchases)}</strong></div><div class="flex justify-between"><span>Total Mill Expenses:</span><strong class="font-mono">${formatINR(totalExpenses)}</strong></div><div class="flex justify-between border-t border-stone-200 pt-1.5"><span>Raw Nuts / Copra / Oil:</span><strong class="font-mono">${appState.stock?.rawNutsKg || 0} kg • ${appState.stock?.copraKg || 0} kg • ${appState.stock?.bulkOilLiters || 0} L</strong></div></div>`;
+    };
+
+    window.printPdfReport = function() {
+      renderPdfReport();
+      const win = window.open('', '_blank', 'width=900,height=700');
+      win.document.write(`<!DOCTYPE html><html><head><title>Piravi Report</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-8 bg-white">${document.getElementById('pdf-report-preview').innerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+      win.document.close();
+    };
+
   </script>
 </body>
 </html>

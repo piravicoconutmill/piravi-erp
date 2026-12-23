@@ -1499,6 +1499,14 @@
               <input type="number" id="asset-value" step="any" min="0" required placeholder="Value (₹)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono" />
             </div>
             <input type="text" id="asset-note" placeholder="e.g. Brought by Irshad & Irfan / Bought Cash" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Paid From / <span class="ml">എവിടെ നിന്ന് നൽകി</span></label>
+              <select id="asset-source" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm bg-white">
+                <option value="none">Do Not Deduct (Already Paid / External)</option>
+                <option value="cash">Partner Cash / കയ്യിലെ ക്യാഷ്</option>
+                <option value="bank">Bank / ബാങ്ക്</option>
+              </select>
+            </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Save Asset / <span class="ml">സേവ് ചെയ്യുക</span></button>
           </form>
           <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200/80 p-5 shadow-sm overflow-x-auto">
@@ -3624,6 +3632,13 @@
         value: Number(document.getElementById('asset-value').value || 0),
         note: document.getElementById('asset-note').value.trim()
       });
+      const assetVal = Number(document.getElementById('asset-value').value || 0);
+      const paySrc = document.getElementById('asset-source')?.value || 'none';
+      if (paySrc === 'cash' && appState.cash) {
+        appState.cash.cashInHand = Number((Number(appState.cash.cashInHand || 0) - assetVal).toFixed(2));
+      } else if (paySrc === 'bank' && appState.cash) {
+        appState.cash.bankBalance = Number((Number(appState.cash.bankBalance || 0) - assetVal).toFixed(2));
+      }
       e.target.reset();
       await persistState();
       renderAssetsAndLiabilities();

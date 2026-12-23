@@ -2971,7 +2971,12 @@
         if (ex.mode === 'Cash') cashOut += amt;
         else bankOut += amt;
       });
-
+(appState.assets || []).forEach(a => {
+          const val = Number(a.value || 0);
+          if (a.paySrc === 'cash') cashOut += val;
+          else if (a.paySrc === 'bank') bankOut += val;
+        });
+      
       const expectedCash = Math.max(0, cashIn - cashOut);
       const bankBalance = bankIn - bankOut;
       const grossProfit = totalSalesRev - estimatedCOGS;
@@ -3630,7 +3635,8 @@
         name: document.getElementById('asset-name').value.trim(),
         category: document.getElementById('asset-category').value,
         value: Number(document.getElementById('asset-value').value || 0),
-        note: document.getElementById('asset-note').value.trim()
+        note: document.getElementById('asset-note').value.trim(),
+          paySrc: document.getElementById('asset-source')?.value || 'none'
       });
       const assetVal = Number(document.getElementById('asset-value').value || 0);
       const paySrc = document.getElementById('asset-source')?.value || 'none';
@@ -3639,6 +3645,7 @@
       } else if (paySrc === 'bank' && appState.cash) {
         appState.cash.bankBalance = Number((Number(appState.cash.bankBalance || 0) - assetVal).toFixed(2));
       }
+         logActivity(`Capital Asset: ${document.getElementById('asset-name').value.trim()} (${formatINR(assetVal)}) / ആസ്തി ചേർത്തു`, 'info');
       e.target.reset();
       await persistState();
       renderAssetsAndLiabilities();

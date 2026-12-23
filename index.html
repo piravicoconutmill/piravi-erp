@@ -3089,7 +3089,7 @@
     // ==================== 6. MASTER UI RENDERER ====================
     function renderAll() {
       const fin = computeFinancials();
-
+  if (typeof renderAssetsAndLiabilities === 'function') renderAssetsAndLiabilities();
       // Dashboard KPIs
       document.getElementById('dash-cash').textContent = formatINR(fin.expectedCash);
       document.getElementById('dash-bank-sub').textContent = formatINR(fin.bankBalance);

@@ -3706,6 +3706,43 @@
       win.document.write(`<!DOCTYPE html><html><head><title>Piravi Report</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="p-8 bg-white">${document.getElementById('pdf-report-preview').innerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>`);
       win.document.close();
     };
+    // --- DELETE & EDIT PRODUCTION BATCHES ---
+    window.deleteBatchEntry = async function(idx) {
+      const removed = appState.batches.splice(idx, 1)[0];
+      if (!removed) return;
+
+      // Parse input/output numbers from the batch log string
+      const inpNum = parseFloat(String(removed.input || '').replace(/[^\d.]/g, '')) || 0;
+      const outNum = parseFloat(String(removed.output || '').replace(/[^\d.]/g, '')) || 0;
+
+      if ((removed.stage || '').includes('Copra')) {
+        // Restore raw nuts and remove produced copra
+        appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
+        appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
+        const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
+        if (huskMatch) {
+          const h = Number(huskMatch[1]);
+          appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
+          appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
+        }
+        const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
+        if (shellMatch) {
+          appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
+        }
+      } else {
+        // Oil expelling batch: restore copra, remove oil
+        appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
+        appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
+      }
+
+      logActivity(`Deleted Batch ${removed.id} / ബാച്ച് നീക്കി`, 'info');
+      await persistState();
+      showToast(`Batch ${removed.id} deleted & stock updated!`, 'info');
+    };
+
+    window.editBatchEntry = function(idx) {
+      showToast('Please delete (×) this batch and re-enter the correct values.', 'info');
+    };
 
   </script>
 </body>

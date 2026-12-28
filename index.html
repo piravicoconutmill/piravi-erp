@@ -1806,6 +1806,7 @@
         { id: 'sku_punnack', name: 'Thenga Punnack (Per kg) / തേങ്ങാപ്പിണ്ണാക്ക് (കിലോ)', litersPerUnit: 0, stock: 0, packCost: 0, price: 34, isPunnackRef: true },
         { id: 'sku_shells', name: 'Coconut Shells (Per kg) / ചിരട്ട (കിലോ)', litersPerUnit: 0, stock: 0, packCost: 0, price: 12, isShellRef: true },
         { id: 'sku_husk', name: 'Coconut Husk (Per pc) / തൊണ്ട് (ഒന്നിന്)', litersPerUnit: 0, stock: 0, packCost: 0, price: 2, isHuskRef: true }
+        { id: 'sku_raw_nut', name: 'Dehusked Coconut (Per kg) / പൊതിച്ച തേങ്ങ (കിലോ)', litersPerUnit: 0, stock: 0, packCost: 0, price: 55, isRawNutRef: true },
       ];
     }
 
@@ -2538,6 +2539,7 @@
       if (sku.isPunnackRef) return Number(appState.stock.punnackKg || 0);
       if (sku.isShellRef) return Number(appState.stock.shellsKg || 0);
       if (sku.isHuskRef) return Number(appState.stock.huskPcs || 0);
+        if (sku.isRawNutRef) return Number(appState.stock.rawNutsKg || 0);
       return Number(sku.stock || 0);
     }
 
@@ -2548,6 +2550,7 @@
       if (sku.isPunnackRef) return 25;
       if (sku.isShellRef) return 8;
       if (sku.isHuskRef) return 1;
+        if (sku.isRawNutRef) return Number(appState.stock.nutAvgCostPerKg || 50);
       return (Number(sku.litersPerUnit || 0) * oilCost) + Number(sku.packCost || 0);
     }
 
@@ -2691,6 +2694,8 @@
           appState.stock.shellsKg = Math.max(0, Number((appState.stock.shellsKg - item.qty).toFixed(2)));
         } else if (sku.isHuskRef) {
           appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs) - item.qty);
+          } else if (sku.isRawNutRef) {
+          appState.stock.rawNutsKg = Math.max(0, Number(((appState.stock.rawNutsKg || 0) - item.qty).toFixed(2)));
         } else {
           sku.stock = Math.max(0, Number(sku.stock) - item.qty);
         }

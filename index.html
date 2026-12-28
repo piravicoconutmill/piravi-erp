@@ -3330,9 +3330,20 @@
       // Sales Dropdown & Table
       const saleSelect = document.getElementById('sale-item-select');
       const prevSaleSku = saleSelect.value;
+       if (appState.skus && !appState.skus.some(s => s.id === 'sku_raw_nut')) {
+        appState.skus.push({
+          id: 'sku_raw_nut',
+          name: 'Dehusked Coconut (Per kg) / പൊതിച്ച തേങ്ങ (കിലോ)',
+          litersPerUnit: 0,
+          stock: 0,
+          packCost: 0,
+          price: 55,
+          isRawNutRef: true
+        });
+      }
       saleSelect.innerHTML = appState.skus.map(sku => {
         const stk = getLiveSkuStock(sku);
-        const unit = sku.isBulkRef ? 'L' : (sku.isCopraRef || sku.isPunnackRef || sku.isShellRef ? 'kg' : 'pcs');
+        const unit = sku.isBulkRef ? 'L' : (sku.isCopraRef || sku.isPunnackRef || sku.isShellRef || sku.isRawNutRef ? 'kg' : 'pcs');
         return `<option value="${sku.id}">${sku.name} — [${stk} ${unit}]</option>`;
       }).join('');
       if (prevSaleSku) saleSelect.value = prevSaleSku;

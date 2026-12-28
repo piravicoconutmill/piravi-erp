@@ -1591,43 +1591,82 @@
   </main>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 z-30 flex items-center justify-around py-1.5 px-0.5 shadow-lg overflow-x-auto no-scrollbar">
-    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-900 font-semibold min-w-[46px]">
-      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Home</span>
-      <span class="ml text-[8px] leading-none">ഹോം</span>
-    </button>
-    <button onclick="switchTab('purchases')" data-tab="purchases" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
-      <i data-lucide="truck" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Intake</span>
-      <span class="ml text-[8px] leading-none">വരവ്</span>
-    </button>
-    <button onclick="switchTab('production')" data-tab="production" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
-      <i data-lucide="factory" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Mill</span>
-      <span class="ml text-[8px] leading-none">മിൽ</span>
-    </button>
-    <button onclick="switchTab('inventory')" data-tab="inventory" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
-      <i data-lucide="boxes" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Stock</span>
-      <span class="ml text-[8px] leading-none">സ്റ്റോക്ക്</span>
-    </button>
-    <button onclick="switchTab('parties')" data-tab="parties" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
-      <i data-lucide="users" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Parties</span>
-      <span class="ml text-[8px] leading-none">കണക്ക്</span>
-    </button>
-    <button onclick="switchTab('expenses')" data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
-      <i data-lucide="receipt-text" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Expense</span>
-      <span class="ml text-[8px] leading-none">ചെലവ്</span>
-    </button>
-    <button onclick="switchTab('accounting')" data-tab="accounting" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[42px]">
-      <i data-lucide="wallet" class="w-4 h-4"></i>
-      <span class="text-[9px] mt-0.5">Cash</span>
-      <span class="ml text-[8px] leading-none">ക്യാഷ്</span>
-    </button>
-  </nav>
+ <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 z-30 flex items-center justify-around py-1.5 px-1 shadow-lg">
+  <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-900 font-semibold min-w-[46px]">
+    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+    <span class="text-[9px] mt-0.5">Home</span>
+    <span class="ml text-[8px] leading-none">ഹോം</span>
+  </button>
+  <button onclick="switchTab('purchases')" data-tab="purchases" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <i data-lucide="truck" class="w-4 h-4"></i>
+    <span class="text-[9px] mt-0.5">Intake</span>
+    <span class="ml text-[8px] leading-none">വരവ്</span>
+  </button>
+  <button onclick="switchTab('sales')" data-tab="sales" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <i data-lucide="receipt" class="w-4 h-4"></i>
+    <span class="text-[9px] mt-0.5">Sales</span>
+    <span class="ml text-[8px] leading-none">വിൽപ്പന</span>
+  </button>
+  <button onclick="switchTab('expenses')" data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <i data-lucide="receipt-text" class="w-4 h-4"></i>
+    <span class="text-[9px] mt-0.5">Expense</span>
+    <span class="ml text-[8px] leading-none">ചെലവ്</span>
+  </button>
+  <button onclick="toggleMobileMoreMenu()" class="flex flex-col items-center justify-center py-1 px-1.5 rounded-lg text-slate-400 min-w-[46px]">
+    <i data-lucide="menu" class="w-4 h-4"></i>
+    <span class="text-[9px] mt-0.5">More</span>
+    <span class="ml text-[8px] leading-none">കൂടുതൽ</span>
+  </button>
+</nav>
+
+<!-- Mobile "More" Drawer -->
+<div id="mobile-more-menu" class="hidden md:hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs" onclick="toggleMobileMoreMenu()">
+  <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-2xl p-4 pb-6 shadow-xl" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">More Menu / <span class="ml">കൂടുതൽ</span></span>
+      <button onclick="toggleMobileMoreMenu()" class="p-1 rounded-lg bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="grid grid-cols-3 gap-2.5">
+      <button onclick="switchTab('production'); toggleMobileMoreMenu();" data-tab="production" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="factory" class="w-4 h-4"></i>
+        <span>Mill</span>
+        <span class="ml text-[9px] leading-none text-slate-400">മിൽ</span>
+      </button>
+      <button onclick="switchTab('inventory'); toggleMobileMoreMenu();" data-tab="inventory" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="boxes" class="w-4 h-4"></i>
+        <span>Stock</span>
+        <span class="ml text-[9px] leading-none text-slate-400">സ്റ്റോക്ക്</span>
+      </button>
+      <button onclick="switchTab('parties'); toggleMobileMoreMenu();" data-tab="parties" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>Parties</span>
+        <span class="ml text-[9px] leading-none text-slate-400">കണക്ക്</span>
+      </button>
+      <button onclick="switchTab('accounting'); toggleMobileMoreMenu();" data-tab="accounting" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>Cash</span>
+        <span class="ml text-[9px] leading-none text-slate-400">ക്യാഷ്</span>
+      </button>
+      <button onclick="switchTab('assets'); toggleMobileMoreMenu();" data-tab="assets" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>Assets</span>
+        <span class="ml text-[9px] leading-none text-slate-400">ആസ്തികൾ</span>
+      </button>
+      <button onclick="switchTab('liabilities'); toggleMobileMoreMenu();" data-tab="liabilities" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="scale" class="w-4 h-4"></i>
+        <span>Loans</span>
+        <span class="ml text-[9px] leading-none text-slate-400">ലോണുകൾ</span>
+      </button>
+      <button onclick="switchTab('reports'); toggleMobileMoreMenu();" data-tab="reports" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Reports</span>
+        <span class="ml text-[9px] leading-none text-slate-400">റിപ്പോർട്ട്</span>
+      </button>
+    </div>
+  </div>
+</div>
 
   <!-- Partial Payment / Settlement Modal -->
   <div id="settle-modal" class="fixed inset-0 z-50 hidden bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -2107,6 +2146,11 @@
       accounting: { bg: '#4f46e5', text: '#4338ca' }
     };
 
+    window.toggleMobileMoreMenu = function () {
+      const el = document.getElementById('mobile-more-menu');
+      if (!el) return;
+      el.classList.toggle('hidden');
+    };
     window.switchTab = function(tabName) {
       const theme = TAB_THEME_COLORS[tabName] || TAB_THEME_COLORS.dashboard;
       document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));

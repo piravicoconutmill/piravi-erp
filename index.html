@@ -1628,41 +1628,55 @@
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
-    <div class="grid grid-cols-3 gap-2.5">
-      <button onclick="switchTab('production'); toggleMobileMoreMenu();" data-tab="production" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="factory" class="w-4 h-4"></i>
-        <span>Mill</span>
-        <span class="ml text-[9px] leading-none text-slate-400">മിൽ</span>
+       <div class="space-y-1.5">
+      <button onclick="switchTab('production'); toggleMobileMoreMenu();" data-tab="production" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="factory" class="w-4 h-4 shrink-0"></i>
+       <div>
+          <div class="text-xs font-semibold leading-tight">Production & Filtration</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">ഉൽപ്പാദനം & ഫിൽട്ടറിംഗ്</div>
+        </div>
       </button>
-      <button onclick="switchTab('inventory'); toggleMobileMoreMenu();" data-tab="inventory" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="boxes" class="w-4 h-4"></i>
-        <span>Stock</span>
-        <span class="ml text-[9px] leading-none text-slate-400">സ്റ്റോക്ക്</span>
+      <button onclick="switchTab('inventory'); toggleMobileMoreMenu();" data-tab="inventory" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="boxes" class="w-4 h-4 shrink-0"></i>
+        <div>
+        <div class="text-xs font-semibold leading-tight">Stock & Packaging</div>
+<div class="ml text-[10px] leading-tight text-slate-400">സ്റ്റോക്ക്, കുപ്പി & ലേബൽ</div>
+        </div>
       </button>
-      <button onclick="switchTab('parties'); toggleMobileMoreMenu();" data-tab="parties" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="users" class="w-4 h-4"></i>
-        <span>Parties</span>
-        <span class="ml text-[9px] leading-none text-slate-400">കണക്ക്</span>
+      <button onclick="switchTab('parties'); toggleMobileMoreMenu();" data-tab="parties" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="text-xs font-semibold leading-tight">Customers & Farmers</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">കടകൾ & കർഷക കണക്കുകൾ</div>
+        </div>
       </button>
-      <button onclick="switchTab('accounting'); toggleMobileMoreMenu();" data-tab="accounting" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="wallet" class="w-4 h-4"></i>
-        <span>Cash</span>
-        <span class="ml text-[9px] leading-none text-slate-400">ക്യാഷ്</span>
+      <button onclick="switchTab('accounting'); toggleMobileMoreMenu();" data-tab="accounting" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="text-xs font-semibold leading-tight">Accounts & Cash</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">കണക്കുകൾ & ക്യാഷ്</div>
+        </div>
       </button>
-      <button onclick="switchTab('assets'); toggleMobileMoreMenu();" data-tab="assets" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="building-2" class="w-4 h-4"></i>
-        <span>Assets</span>
-        <span class="ml text-[9px] leading-none text-slate-400">ആസ്തികൾ</span>
+      <button onclick="switchTab('assets'); toggleMobileMoreMenu();" data-tab="assets" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="text-xs font-semibold leading-tight">Capital Assets</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">ആസ്തികൾ & മെഷിനറി</div>
+        </div>
       </button>
-      <button onclick="switchTab('liabilities'); toggleMobileMoreMenu();" data-tab="liabilities" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="scale" class="w-4 h-4"></i>
-        <span>Loans</span>
-        <span class="ml text-[9px] leading-none text-slate-400">ലോണുകൾ</span>
+      <button onclick="switchTab('liabilities'); toggleMobileMoreMenu();" data-tab="liabilities" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="scale" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="text-xs font-semibold leading-tight">Liabilities & Loans</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">കടങ്ങളും ലോണുകളും</div>
+        </div>
       </button>
-      <button onclick="switchTab('reports'); toggleMobileMoreMenu();" data-tab="reports" class="mob-nav-btn flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-700 text-[11px] font-medium">
-        <i data-lucide="file-text" class="w-4 h-4"></i>
-        <span>Reports</span>
-        <span class="ml text-[9px] leading-none text-slate-400">റിപ്പോർട്ട്</span>
+      <button onclick="switchTab('reports'); toggleMobileMoreMenu();" data-tab="reports" class="mob-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left text-slate-700">
+        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+        <div>
+          <div class="text-xs font-semibold leading-tight">PDF Report</div>
+          <div class="ml text-[10px] leading-tight text-slate-400">പിഡിഎഫ് റിപ്പോർട്ട്</div>
+        </div>
       </button>
     </div>
   </div>

@@ -3930,7 +3930,97 @@ window.editBatchEntry = async function(idx) {
   showToast(`Batch ${removed.id} loaded into form. Update values & save!`, 'info');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
+// --- RECALCULATE ALL STOCK & BALANCES FROM LOGS ---
+window.recalculateAllStockAndAmounts = async function() {
+  if (!confirm('Recalculate all stock & balances from your saved Purchases, Batches & Sales logs? / എല്ലാ സ്റ്റോക്കും തുകയും ലോഗുകളിൽ നിന്ന് വീണ്ടും കണക്കാക്കണോ?')) return;
 
+  // 1. Reset counters
+  let rawKg = 0, rawPcs = 0, totalNutCost = 0, totalNutWeightForAvg = 0;
+  let copraKg = 0, huskPcs = 0, shellsKg = 0, bulkOilLiters = 0, punnackKg = 0;
+
+  // 2. Add all Purchases
+  (appState.purchases || []).forEach(p => {
+    const w = Number(p.weightKg || 0);
+    const pcs = Number(p.pieces || 0);
+    rawKg += w;
+    rawPcs += pcs;
+    if (w > 0) {
+      totalNutWeightForAvg += w;
+      totalNutCost += Number(p.totalCost || 0);
+    }
+  });
+
+  // 3. Process all Production Batches (Copra Drying & Oil Expelling)
+  (appState.batches || []).forEach(b => {
+    const inpNum = parseFloat(String(b.input || '').replace(/[^\d.]/g, '')) || 0;
+    const outNum = parseFloat(String(b.output || '').replace(/[^\d.]/g, '')) || 0;
+
+    if ((b.stage || '').includes('Copra')) {
+      rawKg -= inpNum;
+      copraKg += outNum;
+
+      const huskMatch = String(b.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
+      if (huskMatch) {
+        const h = Number(huskMatch[1]);
+        rawPcs -= h;
+        huskPcs += h;
+      }
+      const shellMatch = String(b.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
+      if (shellMatch) shellsKg += Number(shellMatch[1]);
+    } else {
+      // Oil Expelling batch
+      copraKg -= inpNum;
+      bulkOilLiters += outNum;
+    }
+  });
+
+  // 4. Subtract all Sales
+  (appState.sales || []).forEach(s => {
+    (s.items || []).forEach(it => {
+      const qty = Number(it.qty || 0);
+      if (it.id === 'copra') copraKg -= qty;
+      else if (it.id === 'shells') shellsKg -= qty;
+      else if (it.id === 'punnack') punnackKg -= qty;
+      else if (it.id === 'husk') huskPcs -= qty;
+      else if (it.id === 'bulk_oil') bulkOilLiters -= qty;
+      else if (it.id === 'dehusked' || it.id === 'raw_nuts') rawKg -= qty;
+    });
+  });
+
+  // 5. Save recalculated stock
+  appState.stock.rawNutsKg = Math.max(0, Number(rawKg.toFixed(2)));
+  appState.stock.rawNutPieces = Math.max(0, rawPcs);
+  appState.stock.nutAvgCostPerKg = totalNutWeightForAvg > 0
+    ? Number((totalNutCost / totalNutWeightForAvg).toFixed(2))
+    : 50;
+  appState.stock.copraKg = Math.max(0, Number(copraKg.toFixed(2)));
+  appState.stock.huskPcs = Math.max(0, huskPcs);
+  appState.stock.shellsKg = Math.max(0, Number(shellsKg.toFixed(2)));
+  appState.stock.bulkOilLiters = Math.max(0, Number(bulkOilLiters.toFixed(2)));
+  if (typeof appState.stock.punnackKg !== 'undefined') {
+    appState.stock.punnackKg = Math.max(0, Number(punnackKg.toFixed(2)));
+  }
+
+  // 6. Trigger financials recalculation if available
+  if (typeof computeFinancials === 'function') computeFinancials();
+
+  logActivity('Recalculated all stock & balances from logs / സ്റ്റോക്ക് & തുക പുതുക്കി', 'info');
+  await persistState();
+  showToast(`All synced! Raw: ${appState.stock.rawNutsKg} kg | Copra: ${appState.stock.copraKg} kg | Oil: ${appState.stock.bulkOilLiters} L`, 'success');
+};
+
+// --- AUTO-ADD FLOATING "RECALCULATE ALL" BUTTON ---
+(function addRecalcButton() {
+  if (document.getElementById('btn-recalc-all')) return;
+  const btn = document.createElement('button');
+  btn.id = 'btn-recalc-all';
+  btn.type = 'button';
+  btn.title = 'Recalculate all stock & amounts from logs';
+  btn.textContent = '↻ Sync Stock';
+  btn.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 14px;border-radius:9999px;border:1px solid #334155;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;opacity:0.9;';
+  btn.onclick = window.recalculateAllStockAndAmounts;
+  document.body.appendChild(btn);
+})();
   </script>
 </body>
 </html>

@@ -577,7 +577,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-stone-700 mb-1">Net Weight (kg) / <span class="ml">തൂക്കം (കിലോ)</span></label>
-                  <input type="number" id="pur-weight" step="any" min="0" placeholder="Auto if piece rate" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
+                  <input type="number" required id="pur-weight" step="any" min="0.1" placeholder="Auto if piece rate" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm num-mono focus:ring-2 focus:ring-piravi-600 outline-none" />
                 </div>
               </div>
               <div class="grid grid-cols-3 gap-2.5">
@@ -1254,6 +1254,18 @@
 
       <!-- ==================== 8. ACCOUNTS, CASH CLOSING & 4 PARTNERS ==================== -->
       <section id="tab-accounting" class="tab-section hidden space-y-6">
+  <div class="bg-white border rounded-2xl p-4 mb-4 text-sm">
+    <h3 class="font-bold mb-2">Profit &amp; Loss</h3>
+    <div class="flex justify-between"><span>Sales</span><b id="pl-revenue"></b></div>
+    <div class="flex justify-between"><span>Cost of goods and losses</span><b id="pl-cogs"></b></div>
+    <div class="flex justify-between"><span>Gross profit</span><b id="pl-gross"></b></div>
+    <div class="flex justify-between"><span>Expenses</span><b id="pl-opex"></b></div>
+    <div class="flex justify-between"><span>Net profit</span><b id="pl-net"></b></div>
+  </div>
+  <div class="bg-white border rounded-2xl p-4 mb-4 text-sm overflow-x-auto">
+    <h3 class="font-bold mb-2">Cash Closing History</h3>
+    <table class="w-full"><thead><tr><th class="text-left">Time</th><th class="text-right">Expected</th><th class="text-right">Counted</th><th class="text-right">Difference</th></tr></thead><tbody id="table-audits"></tbody></table>
+  </div>
         <div>
           <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Accounts, Daily Cash Closing & 4 Partners / <span class="ml text-piravi-600">കണക്കുകളും ക്യാഷും</span></h1>
           <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Daily Partner Cash Closing, 4 Partners Capital & Month-End Statement / <span class="ml">ദിവസേനയുള്ള ക്യാഷ് കണക്കെടുപ്പും പാർട്ണർ വിഹിതവും</span></p>
@@ -2040,12 +2052,18 @@
       if (!sku) return undefined;
       if (sku.isBulkRef) return oil;
       if (sku.isCopraRef) return Number(appState.stock.copraAvgCostPerKg || 158.50);
-     if (sku.isPunnackRef) return 0;
+     if (sku.isPunnackRef) return 34;
       if (sku.isRawNutRef) return Number(appState.stock.nutAvgCostPerKg || 50);
-if (sku.isShellRef || sku.isHuskRef) return 0;
+if (sku.isShellRef) return Number(appState.stock.shellAvgCostPerKg || 12);
+      if (sku.isHuskRef) return 0;
       return sku.litersPerUnit * oil + Number(sku.packCost || 0);
     }
+    let draft = null;
+    document.addEventListener('submit', e => {
+      draft = { fields: [...e.target.elements].filter(x => x.id && x.type !== 'file').map(x => [x.id, x.value]) };
+    }, true);
     async function persistState() {
+      const typed = draft; draft = null;
       clean(appState);
       appState.sales.forEach(x => (x.items || []).forEach(i => { if (i.unitCost === undefined) i.unitCost = unitCost(i); }));
       if (db && !lastServer) lastServer = localStorage.getItem(LOCAL_KEY);
@@ -2075,6 +2093,10 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
         if (lastServer) appState = JSON.parse(lastServer);
         localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
         renderAll();
+        if (typed) {
+          typed.fields.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+          if (typed.cart) { saleCart = typed.cart; renderSaleCart(); }
+        }
         alert('NOT SAVED: ' + err.message + '. Check the latest records and enter it again.');
         throw err;
       }
@@ -2364,6 +2386,7 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
         }
       } else if (itemType === 'shell') {
         if (weightKg > 0) {
+          blend('shellsKg', 'shellAvgCostPerKg', weightKg, totalCost, 12);
           appState.stock.shellsKg = Number((Number(appState.stock.shellsKg || 0) + weightKg).toFixed(2));
         }
       } else {
@@ -2418,6 +2441,8 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
       const removed = appState.purchases.splice(index, 1)[0];
       if (removed) {
         const key = removed.itemType === 'copra' ? 'copraKg' : removed.itemType === 'shell' ? 'shellsKg' : 'rawNutsKg';
+        const avg = { copraKg: 'copraAvgCostPerKg', shellsKg: 'shellAvgCostPerKg', rawNutsKg: 'nutAvgCostPerKg' }[key];
+        unblend(key, avg, Number(removed.weightKg || 0), Number(removed.totalCost || 0));
         appState.stock[key] = Math.max(0, Number((Number(appState.stock[key] || 0) - Number(removed.weightKg || 0)).toFixed(2)));
         if (key === 'rawNutsKg') appState.stock.rawNutPieces = Math.max(0, Number(appState.stock.rawNutPieces || 0) - Number(removed.pieces || 0));
         logActivity(`Deleted Intake ${removed.id} (${removed.supplier}) / തേങ്ങ വരവ് നീക്കി`, 'info');
@@ -2464,7 +2489,8 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
             const autoHusk = manualPieces > 0 ? manualPieces : Math.round(inputKg * 2);
 
       if (inputKg > Number(appState.stock.rawNutsKg || 0)) {
-        showToast(`Warning: Using ${inputKg} kg (current stock: ${appState.stock.rawNutsKg} kg)`, 'info');
+        showToast(`Only ${appState.stock.rawNutsKg || 0} kg raw nuts in stock. Batch not saved.`, 'error');
+        return;
       }
 
       appState.stock.rawNutsKg = Math.max(0, Number((Number(appState.stock.rawNutsKg || 0) - inputKg).toFixed(2)));
@@ -2478,6 +2504,7 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
 
       appState.stock.copraKg = Number(newCopra.toFixed(2));
       appState.stock.copraAvgCostPerKg = Number(((prevVal + batchTotalCost) / newCopra).toFixed(2));
+      blend('shellsKg', 'shellAvgCostPerKg', shellsKg, shellsKg * 12, 12);
       appState.stock.shellsKg = Number((Number(appState.stock.shellsKg || 0) + shellsKg).toFixed(2));
       appState.stock.huskPcs = Number(appState.stock.huskPcs || 0) + autoHusk;
 
@@ -2532,9 +2559,14 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
       const copraRate = Number(appState.stock.copraAvgCostPerKg || 158);
       const netOilCost = Math.max(0, ((inputCopra * copraRate) + cost - (punnackKg * 34)) / oilLiters);
 
+      if (inputCopra > Number(appState.stock.copraKg || 0)) {
+        showToast(`Only ${appState.stock.copraKg || 0} kg copra in stock. Batch not saved.`, 'error');
+        return;
+      }
+      blend('bulkOilLiters', 'latestOilCostPerLiter', oilLiters, oilLiters * netOilCost, netOilCost);
       appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - inputCopra).toFixed(2)));
       appState.stock.bulkOilLiters = Number((Number(appState.stock.bulkOilLiters || 0) + oilLiters).toFixed(2));
-      appState.stock.latestOilCostPerLiter = Number(netOilCost.toFixed(2));
+      
       appState.stock.punnackKg = Number((Number(appState.stock.punnackKg || 0) + punnackKg).toFixed(2));
       appState.stock.sedimentKg = Number((Number(appState.stock.sedimentKg || 0) + autoSediment).toFixed(2));
 
@@ -2560,6 +2592,11 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
       e.preventDefault();
       const lossL = Number(document.getElementById('filter-loss-liters').value);
       const note = document.getElementById('filter-loss-note').value.trim() || 'Filter press sediment / മട്ട്';
+      if (lossL > Number(appState.stock.bulkOilLiters || 0)) {
+        showToast('Loss is more than the oil in the tank. Not saved.', 'error');
+        return;
+      }
+      (appState.stockLosses = appState.stockLosses || []).push({ date: new Date().toLocaleDateString('en-CA'), value: lossL * Number(appState.stock.latestOilCostPerLiter || 223.5) });
       appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - lossL).toFixed(2)));
       appState.stock.sedimentKg = Number((Number(appState.stock.sedimentKg || 0) + lossL).toFixed(2));
       logActivity(`Filter Loss: -${lossL} L sediment deducted from Bulk Tank (${note}) / മട്ട് കുറച്ചു`, 'prod');
@@ -2592,6 +2629,11 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
         return;
       }
 
+      const m = appState.materials;
+      if ((sku.matKey && m[sku.matKey] !== undefined && m[sku.matKey] < qty) || Number(m.labels || 0) < qty) {
+        showToast('Not enough empty bottles/containers or labels. Not saved.', 'error');
+        return;
+      }
       appState.stock.bulkOilLiters = Number((appState.stock.bulkOilLiters - reqLiters).toFixed(2));
       sku.stock = Number(sku.stock || 0) + qty;
 
@@ -2658,8 +2700,8 @@ if (sku.isShellRef || sku.isHuskRef) return 0;
       const oilCost = Number(appState.stock.latestOilCostPerLiter || 223.50);
       if (sku.isBulkRef) return oilCost;
       if (sku.isCopraRef) return Number(appState.stock.copraAvgCostPerKg || 158.50);
-    if (sku.isPunnackRef) return 0;
-     if (sku.isShellRef) return 0;
+    if (sku.isPunnackRef) return 34;
+     if (sku.isShellRef) return Number(appState.stock.shellAvgCostPerKg || 12);
 if (sku.isHuskRef) return 0;
         if (sku.isRawNutRef) return Number(appState.stock.nutAvgCostPerKg || 50);
       return (Number(sku.litersPerUnit || 0) * oilCost) + Number(sku.packCost || 0);
@@ -2801,6 +2843,7 @@ if (sku.isHuskRef) return 0;
           return;
         }
       }
+      draft = { cart: [...saleCart], fields: ['sale-customer','sale-phone','sale-channel','sale-date','sale-pay-status','sale-pay-mode','sale-received-amount'].map(id => [id, document.getElementById(id).value]) };
       saleCart.forEach(item => moveSaleStock(item, -item.qty));
 
       const billNo = `PRV-${nextNo(appState.sales, 1000)}`;
@@ -3080,11 +3123,12 @@ if (sku.isHuskRef) return 0;
           } else if (item.name && item.name.includes('Copra')) {
             estimatedCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
           } else if (item.name && item.name.includes('Punnack')) {
-            estimatedCOGS += item.qty * 25;
+            estimatedCOGS += item.qty * 34;
           }
         });
       });
 
+      (appState.stockLosses || []).forEach(x => estimatedCOGS += x.value);
       (appState.liabilities || []).forEach(l => {
         const a = Number(l.amount || 0);
         if (l.inMode === 'cash') cashIn += a; if (l.inMode === 'bank') bankIn += a;
@@ -3206,11 +3250,12 @@ if (sku.isHuskRef) return 0;
           } else if (item.name && item.name.includes('Copra')) {
             monthCOGS += item.qty * Number(appState.stock.copraAvgCostPerKg || 158.50);
           } else if (item.name && item.name.includes('Punnack')) {
-            monthCOGS += item.qty * 25;
+            monthCOGS += item.qty * 34;
           }
         });
       });
 
+      (appState.stockLosses || []).filter(x => x.date.startsWith(monthStr)).forEach(x => monthCOGS += x.value);
       const monthOpex = appState.expenses
         .filter(ex => (ex.date || '').startsWith(monthStr))
         .reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
@@ -3891,6 +3936,21 @@ if (sku.isHuskRef) return 0;
       win.document.close();
     };
     // --- DELETE & EDIT PRODUCTION BATCHES ---
+  function blend(q, c, qty, value, fallback) {
+    const have = Number(appState.stock[q] || 0);
+    if (have + qty > 0) appState.stock[c] = Number(((have * Number(appState.stock[c] || fallback) + value) / (have + qty)).toFixed(2));
+  }
+  function unblend(q, c, qty, value) {
+    const have = Number(appState.stock[q] || 0), left = have - qty;
+    if (left > 0 && appState.stock[c]) appState.stock[c] = Number(Math.max(0, (have * appState.stock[c] - value) / left).toFixed(2));
+  }
+  function outputUsed(b) {
+    const num = v => parseFloat(String(v || '').replace(/[^\d.]/g, '')) || 0;
+    const key = (b.stage || '').includes('Copra') ? 'copraKg' : 'bulkOilLiters';
+    const used = Number(appState.stock[key] || 0) + 0.001 < num(b.output);
+    if (used) showToast('This batch output is already used or sold, so it cannot be changed. Use Correct Stock.', 'error');
+    return used;
+  }
   function reverseBatch(b) {
   const num = v => parseFloat(String(v || '').replace(/[^\d.]/g, '')) || 0;
   const by = re => Number((String(b.byproduct || '').match(re) || [])[1] || 0);
@@ -3898,11 +3958,14 @@ if (sku.isHuskRef) return 0;
   const inp = num(b.input), out = num(b.output);
   if ((b.stage || '').includes('Copra')) {
     const husk = by(/(\d+)\s*തൊണ്ട്/), shells = by(/([\d.]+)\s*kg\s*ചിരട്ട/);
+    unblend('copraKg', 'copraAvgCostPerKg', out, out * num(b.unitCost));
+    unblend('shellsKg', 'shellAvgCostPerKg', shells, shells * 12);
     move('rawNutsKg', inp); move('copraKg', -out);
     move('rawNutPieces', husk); move('huskPcs', -husk); move('shellsKg', -shells);
     return { inp, out, shells };
   }
   const punnack = by(/([\d.]+)\s*kg\s*പിണ്ണാക്ക്/), sediment = by(/([\d.]+)\s*kg\s*മട്ട്/);
+  unblend('bulkOilLiters', 'latestOilCostPerLiter', out, out * num(b.unitCost));
   move('copraKg', inp); move('bulkOilLiters', -out);
   move('punnackKg', -punnack); move('sedimentKg', -sediment);
   return { inp, out, punnack };
@@ -3910,7 +3973,7 @@ if (sku.isHuskRef) return 0;
 
 window.deleteBatchEntry = async function(idx) {
   const b = appState.batches[idx];
-  if (!b || !confirm(`Delete batch ${b.id}? Stock will be restored. / ഈ ബാച്ച് (${b.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
+  if (!b || outputUsed(b) || !confirm(`Delete batch ${b.id}? Stock will be restored. / ഈ ബാച്ച് (${b.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
   appState.batches.splice(idx, 1);
   reverseBatch(b);
   logActivity(`Deleted Batch ${b.id} / ബാച്ച് നീക്കി`, 'info');
@@ -3920,7 +3983,7 @@ window.deleteBatchEntry = async function(idx) {
 
 window.editBatchEntry = async function(idx) {
   const b = appState.batches[idx];
-  if (!b || !confirm(`Edit batch ${b.id}? Its old entry will be removed and its stock restored so you can re-save. / ഈ ബാച്ച് (${b.id}) എഡിറ്റ് ചെയ്യണോ?`)) return;
+  if (!b || outputUsed(b) || !confirm(`Edit batch ${b.id}? Its old entry will be removed and its stock restored so you can re-save. / ഈ ബാച്ച് (${b.id}) എഡിറ്റ് ചെയ്യണോ?`)) return;
   appState.batches.splice(idx, 1);
   const r = reverseBatch(b);
   await persistState();

@@ -2041,7 +2041,8 @@
       if (sku.isBulkRef) return oil;
       if (sku.isCopraRef) return Number(appState.stock.copraAvgCostPerKg || 158.50);
       if (sku.isPunnackRef) return 25;
-      if (sku.isShellRef || sku.isHuskRef || sku.isRawNutRef) return 0;
+      if (sku.isRawNutRef) return Number(appState.stock.nutAvgCostPerKg || 50);
+if (sku.isShellRef || sku.isHuskRef) return 0;
       return sku.litersPerUnit * oil + Number(sku.packCost || 0);
     }
     async function persistState() {

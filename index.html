@@ -2341,7 +2341,7 @@
         appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + pieces;
       }
 
-      const lotId = `PUR-${String(appState.purchases.length + 1).padStart(3, '0')}`;
+      const lotId = `PUR-${String(nextNo(appState.purchases, 0)).padStart(3, '0')}`;
       appState.purchases.unshift({
         id: lotId,
         date,
@@ -2379,11 +2379,9 @@
   if (!confirm(`Delete purchase ${p.id} (${p.supplier})? / ഈ വരവ് (${p.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       const removed = appState.purchases.splice(index, 1)[0];
       if (removed) {
-        appState.stock.rawNutsKg = Math.max(0, Number((Number(appState.stock.rawNutsKg || 0) - Number(removed.weightKg || 0)).toFixed(2)));
-        appState.stock.rawNutPieces = Math.max(0, Number(appState.stock.rawNutPieces || 0) - Number(removed.pieces || 0));
-        let remWeight = 0, remVal = 0;
-       appState.purchases.forEach(p => { if (Number(p.weightKg || 0) > 0) { remWeight += Number(p.weightKg || 0); remVal += Number(p.totalCost || 0); } });
-        appState.stock.nutAvgCostPerKg = remWeight > 0 ? Number((remVal / remWeight).toFixed(2)) : 50;
+        const key = removed.itemType === 'copra' ? 'copraKg' : removed.itemType === 'shell' ? 'shellsKg' : 'rawNutsKg';
+        appState.stock[key] = Math.max(0, Number((Number(appState.stock[key] || 0) - Number(removed.weightKg || 0)).toFixed(2)));
+        if (key === 'rawNutsKg') appState.stock.rawNutPieces = Math.max(0, Number(appState.stock.rawNutPieces || 0) - Number(removed.pieces || 0));
         logActivity(`Deleted Intake ${removed.id} (${removed.supplier}) / തേങ്ങ വരവ് നീക്കി`, 'info');
       }
       await persistState();
@@ -2445,7 +2443,7 @@
       appState.stock.shellsKg = Number((Number(appState.stock.shellsKg || 0) + shellsKg).toFixed(2));
       appState.stock.huskPcs = Number(appState.stock.huskPcs || 0) + autoHusk;
 
-      const batchId = `DRY-${101 + appState.batches.length}`;
+      const batchId = `DRY-${nextNo(appState.batches, 100)}`;
       const yieldPct = `${((outputKg / inputKg) * 100).toFixed(1)}%`;
       appState.batches.unshift({
         id: batchId, date, stage: 'Copra Drying / കൊപ്ര ഉണക്കൽ',
@@ -2502,7 +2500,7 @@
       appState.stock.punnackKg = Number((Number(appState.stock.punnackKg || 0) + punnackKg).toFixed(2));
       appState.stock.sedimentKg = Number((Number(appState.stock.sedimentKg || 0) + autoSediment).toFixed(2));
 
-      const batchId = `OIL-${101 + appState.batches.length}`;
+      const batchId = `OIL-${nextNo(appState.batches, 100)}`;
       const yieldPct = `${((oilLiters / inputCopra) * 100).toFixed(1)}%`;
       appState.batches.unshift({
         id: batchId, date, stage: 'Oil Expelling / എണ്ണ ആട്ടൽ',
@@ -2602,6 +2600,20 @@
       if (sku.isHuskRef) return Number(appState.stock.huskPcs || 0);
         if (sku.isRawNutRef) return Number(appState.stock.rawNutsKg || 0);
       return Number(sku.stock || 0);
+    }
+
+    function moveSaleStock(item, change) {
+      const sku = appState.skus.find(k => k.id === item.skuId) || appState.skus.find(k => k.name === item.name);
+      if (!sku) return;
+      const key = sku.isBulkRef ? 'bulkOilLiters' : sku.isCopraRef ? 'copraKg' : sku.isPunnackRef ? 'punnackKg'
+        : sku.isShellRef ? 'shellsKg' : sku.isHuskRef ? 'huskPcs' : sku.isRawNutRef ? 'rawNutsKg' : null;
+      const target = key ? appState.stock : sku;
+      const field = key || 'stock';
+      target[field] = Number((Number(target[field] || 0) + change).toFixed(2));
+    }
+
+    function nextNo(list, start) {
+      return list.reduce((m, x) => Math.max(m, Number(String(x.id).split('-')[1]) || 0), start) + 1;
     }
 
     function getLiveSkuBreakEven(sku) {
@@ -2742,27 +2754,18 @@
       else if (payStatus === 'Partial') paidAmount = Math.min(total, Number(document.getElementById('sale-received-amount').value || 0));
       const balanceDue = Math.max(0, total - paidAmount);
 
-      saleCart.forEach(item => {
-        const sku = appState.skus.find(s => s.id === item.skuId);
-        if (!sku) return;
-        if (sku.isBulkRef) {
-          appState.stock.bulkOilLiters = Math.max(0, Number((appState.stock.bulkOilLiters - item.qty).toFixed(2)));
-        } else if (sku.isCopraRef) {
-          appState.stock.copraKg = Math.max(0, Number((appState.stock.copraKg - item.qty).toFixed(2)));
-        } else if (sku.isPunnackRef) {
-          appState.stock.punnackKg = Math.max(0, Number((appState.stock.punnackKg - item.qty).toFixed(2)));
-        } else if (sku.isShellRef) {
-          appState.stock.shellsKg = Math.max(0, Number((appState.stock.shellsKg - item.qty).toFixed(2)));
-        } else if (sku.isHuskRef) {
-          appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs) - item.qty);
-          } else if (sku.isRawNutRef) {
-          appState.stock.rawNutsKg = Math.max(0, Number(((appState.stock.rawNutsKg || 0) - item.qty).toFixed(2)));
-        } else {
-          sku.stock = Math.max(0, Number(sku.stock) - item.qty);
+      const needed = {};
+      saleCart.forEach(i => needed[i.skuId] = (needed[i.skuId] || 0) + i.qty);
+      for (const id in needed) {
+        const sku = appState.skus.find(k => k.id === id);
+        if (!sku || needed[id] > getLiveSkuStock(sku) + 0.001) {
+          showToast(`Not enough stock for ${sku ? sku.name : id}. Bill not saved.`, 'error');
+          return;
         }
-      });
+      }
+      saleCart.forEach(item => moveSaleStock(item, -item.qty));
 
-      const billNo = `PRV-${1001 + appState.sales.length}`;
+      const billNo = `PRV-${nextNo(appState.sales, 1000)}`;
       const today = document.getElementById('sale-date').value || new Date().toISOString().split('T')[0];
 
       const newSale = {
@@ -2847,37 +2850,15 @@
       const idx = appState.sales.findIndex(s => s.id === saleId);
       if (idx === -1) return;
       const s = appState.sales[idx];
-  if (!confirm(`Delete Bill #${s.id} (${s.customer})? Stock & cash will be restored. / ഈ ബിൽ (#${s.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
+  if (!confirm(`Delete Bill #${s.id} (${s.customer})? Stock will be restored. / ഈ ബിൽ (#${s.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       const removed = appState.sales.splice(idx, 1)[0];
 
-      // Restore sold stock back to inventory
-      (removed.items || []).forEach(it => {
-        const qty = Number(it.qty || 0);
-        if (it.id === 'copra') appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + qty).toFixed(2));
-        else if (it.id === 'shells') appState.stock.shellsKg = Number((Number(appState.stock.shellsKg || 0) + qty).toFixed(2));
-        else if (it.id === 'punnack') appState.stock.punnackKg = Number((Number(appState.stock.punnackKg || 0) + qty).toFixed(2));
-        else if (it.id === 'husk') appState.stock.huskPcs = Number(appState.stock.huskPcs || 0) + qty;
-        else if (it.id === 'bulk_oil') appState.stock.bulkOilLiters = Number((Number(appState.stock.bulkOilLiters || 0) + qty).toFixed(2));
-          else if (it.id === 'dehusked' || it.id === 'raw_nuts') appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + qty).toFixed(2));
-        else {
-          const sku = (appState.skus || []).find(k => k.id === it.id);
-          if (sku) sku.stock = Number(sku.stock || 0) + qty;
-        }
-      });
-
-      // Reverse the received payment from Cash or Bank
-      const paidAmt = Number(removed.paidAmount || removed.paid || 0);
-      if (paidAmt > 0 && appState.cash) {
-        if ((removed.payAccount || removed.account || '').toLowerCase().includes('bank')) {
-          appState.cash.bankBalance = Number((Number(appState.cash.bankBalance || 0) - paidAmt).toFixed(2));
-        } else {
-          appState.cash.cashInHand = Number((Number(appState.cash.cashInHand || 0) - paidAmt).toFixed(2));
-        }
-      }
+      // Return sold stock (cash/bank recalculate automatically from the remaining bills)
+      (removed.items || []).forEach(it => moveSaleStock(it, Number(it.qty || 0)));
 
       logActivity(`Deleted Bill #${removed.id} (${removed.customer}) / ബിൽ നീക്കി`, 'info');
       await persistState();
-      showToast(`Bill #${removed.id} deleted & stock/cash restored!`, 'info');
+      showToast(`Bill #${removed.id} deleted & stock restored!`, 'info');
     };
 
     // ==================== 5. ACCOUNTS, CASH CLOSING, CAPITAL & MONTH-END ====================
@@ -2980,6 +2961,7 @@
     };
 
     window.cleanDemoKeepPartners = async function() {
+      if (prompt('This ERASES the current data, including the cloud copy. Type DELETE to continue.') !== 'DELETE') return;
       const currentPartners = appState.partners && appState.partners.length === 4
         ? appState.partners
         : getEmptyState().partners;
@@ -3707,6 +3689,7 @@
     };
 
     window.resetDemoData = async function(withSample) {
+      if (prompt('This ERASES the current data, including the cloud copy. Type DELETE to continue.') !== 'DELETE') return;
       appState = withSample ? getDefaultDemoState() : getEmptyState();
       await persistState();
       closeConfigModal();
@@ -3754,12 +3737,6 @@
           paySrc: document.getElementById('asset-source')?.value || 'none'
       });
       const assetVal = Number(document.getElementById('asset-value').value || 0);
-      const paySrc = document.getElementById('asset-source')?.value || 'none';
-      if (paySrc === 'cash' && appState.cash) {
-        appState.cash.cashInHand = Number((Number(appState.cash.cashInHand || 0) - assetVal).toFixed(2));
-      } else if (paySrc === 'bank' && appState.cash) {
-        appState.cash.bankBalance = Number((Number(appState.cash.bankBalance || 0) - assetVal).toFixed(2));
-      }
          logActivity(`Capital Asset: ${document.getElementById('asset-name').value.trim()} (${formatINR(assetVal)}) / ആസ്തി ചേർത്തു`, 'info');
       e.target.reset();
       await persistState();
@@ -3838,9 +3815,10 @@
       const totalSales = (appState.sales || []).reduce((s, x) => s + Number(x.grandTotal || x.total || 0), 0);
       const totalPurchases = (appState.purchases || []).reduce((s, x) => s + Number(x.totalCost || 0), 0);
       const totalExpenses = (appState.expenses || []).reduce((s, x) => s + Number(x.amount || 0), 0);
-      const netProfit = totalSales - totalPurchases - totalExpenses;
-      const cashTotal = Number(appState.cash?.cashInHand || 0) + Number(appState.cash?.bankBalance || 0);
-      c.innerHTML = `<div class="border-b border-stone-200 pb-3 flex justify-between"><div><h2 class="text-xl font-extrabold">PIRAVI (പിറവി) COCONUT MILL — EXECUTIVE REPORT</h2><p class="text-xs text-stone-500">Kadampuzha, Malappuram • ${new Date().toLocaleDateString('en-IN')}</p></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Cash + Bank</div><div class="font-mono font-bold text-base">${formatINR(cashTotal)}</div></div><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200"><div class="text-[11px] text-indigo-700 font-semibold">Capital Assets</div><div class="font-mono font-bold text-base">${formatINR(totalAssets)}</div></div><div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] text-rose-700 font-semibold">Pending Liabilities</div><div class="font-mono font-bold text-base">${formatINR(totalPendingLiab)}</div></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800 font-semibold">Net Profit</div><div class="font-mono font-bold text-base">${formatINR(netProfit)}</div></div></div><div class="space-y-1.5 text-xs border border-stone-200 rounded-xl p-3"><div class="flex justify-between"><span>Total Sales Revenue:</span><strong class="font-mono">${formatINR(totalSales)}</strong></div><div class="flex justify-between"><span>Total Coconut Purchases:</span><strong class="font-mono">${formatINR(totalPurchases)}</strong></div><div class="flex justify-between"><span>Total Mill Expenses:</span><strong class="font-mono">${formatINR(totalExpenses)}</strong></div><div class="flex justify-between border-t border-stone-200 pt-1.5"><span>Raw Nuts / Copra / Oil:</span><strong class="font-mono">${appState.stock?.rawNutsKg || 0} kg • ${appState.stock?.copraKg || 0} kg • ${appState.stock?.bulkOilLiters || 0} L</strong></div></div>`;
+      const fin = computeFinancials();
+      const netProfit = fin.netProfit;
+      const cashTotal = fin.expectedCash + fin.bankBalance;
+      c.innerHTML = `<div class="border-b border-stone-200 pb-3 flex justify-between"><div><h2 class="text-xl font-extrabold">PIRAVI (പിറവി) COCONUT MILL — EXECUTIVE REPORT</h2><p class="text-xs text-stone-500">Kadampuzha, Malappuram • ${new Date().toLocaleDateString('en-IN')}</p></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Cash + Bank</div><div class="font-mono font-bold text-base">${formatINR(cashTotal)}</div></div><div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200"><div class="text-[11px] text-indigo-700 font-semibold">Capital Assets</div><div class="font-mono font-bold text-base">${formatINR(totalAssets)}</div></div><div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] text-rose-700 font-semibold">Pending Liabilities</div><div class="font-mono font-bold text-base">${formatINR(totalPendingLiab)}</div></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800 font-semibold">Net Profit</div><div class="font-mono font-bold text-base">${formatINR(netProfit)}</div></div></div><div class="space-y-1.5 text-xs border border-stone-200 rounded-xl p-3"><div class="flex justify-between"><span>Total Sales Revenue:</span><strong class="font-mono">${formatINR(totalSales)}</strong></div><div class="flex justify-between"><span>Cost of Goods Sold:</span><strong class="font-mono">${formatINR(fin.estimatedCOGS)}</strong></div><div class="flex justify-between"><span>Coconut Purchases (not part of profit):</span><strong class="font-mono">${formatINR(totalPurchases)}</strong></div><div class="flex justify-between"><span>Total Mill Expenses:</span><strong class="font-mono">${formatINR(totalExpenses)}</strong></div><div class="flex justify-between border-t border-stone-200 pt-1.5"><span>Raw Nuts / Copra / Oil:</span><strong class="font-mono">${appState.stock?.rawNutsKg || 0} kg • ${appState.stock?.copraKg || 0} kg • ${appState.stock?.bulkOilLiters || 0} L</strong></div></div>`;
     };
 
     window.printPdfReport = function() {
@@ -3850,211 +3828,73 @@
       win.document.close();
     };
     // --- DELETE & EDIT PRODUCTION BATCHES ---
-  window.deleteBatchEntry = async function(idx) {
-  const b = appState.batches[idx];
-  if (!b) return;
-  if (!confirm(`Delete batch ${b.id}? Stock will be restored. / ഈ ബാച്ച് (${b.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
-
-  const removed = appState.batches.splice(idx, 1)[0];
-  if (!removed) return;
-
-  // Parse input/output numbers from the batch log string
-  const inpNum = parseFloat(String(removed.input || '').replace(/[^\d.]/g, '')) || 0;
-  const outNum = parseFloat(String(removed.output || '').replace(/[^\d.]/g, '')) || 0;
-
-  if ((removed.stage || '').includes('Copra')) {
-    // Restore raw nuts and remove produced copra
-    appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
-    appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
-    const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
-    if (huskMatch) {
-      const h = Number(huskMatch[1]);
-      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
-      appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
-    }
-    const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
-    if (shellMatch) {
-      appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
-    }
-  } else {
-    // Oil expelling batch: restore copra, remove oil
-    appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
-    appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
+  function reverseBatch(b) {
+  const num = v => parseFloat(String(v || '').replace(/[^\d.]/g, '')) || 0;
+  const by = re => Number((String(b.byproduct || '').match(re) || [])[1] || 0);
+  const move = (key, change) => appState.stock[key] = Math.max(0, Number((Number(appState.stock[key] || 0) + change).toFixed(2)));
+  const inp = num(b.input), out = num(b.output);
+  if ((b.stage || '').includes('Copra')) {
+    const husk = by(/(\d+)\s*തൊണ്ട്/), shells = by(/([\d.]+)\s*kg\s*ചിരട്ട/);
+    move('rawNutsKg', inp); move('copraKg', -out);
+    move('rawNutPieces', husk); move('huskPcs', -husk); move('shellsKg', -shells);
+    return { inp, out, shells };
   }
+  const punnack = by(/([\d.]+)\s*kg\s*പിണ്ണാക്ക്/), sediment = by(/([\d.]+)\s*kg\s*മട്ട്/);
+  move('copraKg', inp); move('bulkOilLiters', -out);
+  move('punnackKg', -punnack); move('sedimentKg', -sediment);
+  return { inp, out, punnack };
+}
 
-  logActivity(`Deleted Batch ${removed.id} / ബാച്ച് നീക്കി`, 'info');
+window.deleteBatchEntry = async function(idx) {
+  const b = appState.batches[idx];
+  if (!b || !confirm(`Delete batch ${b.id}? Stock will be restored. / ഈ ബാച്ച് (${b.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
+  appState.batches.splice(idx, 1);
+  reverseBatch(b);
+  logActivity(`Deleted Batch ${b.id} / ബാച്ച് നീക്കി`, 'info');
   await persistState();
-  showToast(`Batch ${removed.id} deleted & stock updated!`, 'info');
+  showToast(`Batch ${b.id} deleted & stock updated!`, 'info');
 };
 
 window.editBatchEntry = async function(idx) {
   const b = appState.batches[idx];
-  if (!b) return;
-  if (!confirm(`Edit batch ${b.id}? Its old entry will be removed and its stock restored so you can re-save. / ഈ ബാച്ച് (${b.id}) എഡിറ്റ് ചെയ്യണോ?`)) return;
-
-  // Parse numbers
-  const inpNum = parseFloat(String(b.input || '').replace(/[^\d.]/g, '')) || 0;
-  const outNum = parseFloat(String(b.output || '').replace(/[^\d.]/g, '')) || 0;
-
-  // Restore stock before removing the old row
-  const removed = appState.batches.splice(idx, 1)[0];
-  if ((removed.stage || '').includes('Copra')) {
-    appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
-    appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
-    const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
-    if (huskMatch) {
-      const h = Number(huskMatch[1]);
-      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
-      appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
-    }
-    const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
-    if (shellMatch) {
-      appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
-    }
-    // Load values back into Copra Drying inputs
-    const dryRaw = document.getElementById('dry-raw-nuts') || document.querySelector('#tab-production input[placeholder*="465"]');
-    const dryCopra = document.getElementById('dry-copra-got') || document.querySelector('#tab-production input[placeholder*="139"]');
-    if (dryRaw) { dryRaw.value = inpNum; dryRaw.dispatchEvent(new Event('input')); }
-    if (dryCopra) { dryCopra.value = outNum; dryCopra.dispatchEvent(new Event('input')); }
-  } else {
-    appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
-    appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
-    // Load values back into Oil Expelling inputs
-    const oilCopra = document.getElementById('oil-copra-used') || document.querySelector('#tab-production input[placeholder*="147"]');
-    const oilGot = document.getElementById('oil-liters-got') || document.querySelector('#tab-production input[placeholder*="100"]');
-    if (oilCopra) { oilCopra.value = inpNum; oilCopra.dispatchEvent(new Event('input')); }
-    if (oilGot) { oilGot.value = outNum; oilGot.dispatchEvent(new Event('input')); }
-  }
-
+  if (!b || !confirm(`Edit batch ${b.id}? Its old entry will be removed and its stock restored so you can re-save. / ഈ ബാച്ച് (${b.id}) എഡിറ്റ് ചെയ്യണോ?`)) return;
+  appState.batches.splice(idx, 1);
+  const r = reverseBatch(b);
   await persistState();
-  showToast(`Batch ${removed.id} loaded into form. Update values & save!`, 'info');
+  const set = (id, v) => { document.getElementById(id).value = v; };
+  if ((b.stage || '').includes('Copra')) {
+    set('dry-date', b.date); set('dry-input', r.inp); set('dry-output', r.out); set('dry-shells', r.shells);
+    updateDryingPreview();
+  } else {
+    set('exp-date', b.date); set('exp-input', r.inp); set('exp-oil', r.out); set('exp-punnack', r.punnack);
+    updateExpellingPreview();
+  }
+  showToast(`Batch ${b.id} loaded. Re-enter any extra cost, then save.`, 'info');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-// --- RECALCULATE ALL STOCK & BALANCES FROM LOGS ---
-window.recalculateAllStockAndAmounts = async function() {
-  if (!confirm('Recalculate all stock & balances from your saved Purchases, Batches & Sales logs? / എല്ലാ സ്റ്റോക്കും തുകയും ലോഗുകളിൽ നിന്ന് വീണ്ടും കണക്കാക്കണോ?')) return;
-
-  // 1. Reset counters
-  let rawKg = 0, rawPcs = 0, totalNutCost = 0, totalNutWeightForAvg = 0;
-  let copraKg = 0, huskPcs = 0, shellsKg = 0, bulkOilLiters = 0, punnackKg = 0;
-
-  // 2. Add all Purchases
-  (appState.purchases || []).forEach(p => {
-    const w = Number(p.weightKg || 0);
-    const pcs = Number(p.pieces || 0);
-    rawKg += w;
-    rawPcs += pcs;
-    if (w > 0) {
-      totalNutWeightForAvg += w;
-      totalNutCost += Number(p.totalCost || 0);
-    }
-  });
-
-  // 3. Process all Production Batches (Copra Drying & Oil Expelling)
-  (appState.batches || []).forEach(b => {
-    const inpNum = parseFloat(String(b.input || '').replace(/[^\d.]/g, '')) || 0;
-    const outNum = parseFloat(String(b.output || '').replace(/[^\d.]/g, '')) || 0;
-
-    if ((b.stage || '').includes('Copra')) {
-      rawKg -= inpNum;
-      copraKg += outNum;
-
-      const huskMatch = String(b.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
-      if (huskMatch) {
-        const h = Number(huskMatch[1]);
-        rawPcs -= h;
-        huskPcs += h;
-      }
-      const shellMatch = String(b.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
-      if (shellMatch) shellsKg += Number(shellMatch[1]);
-    } else {
-      // Oil Expelling batch
-      copraKg -= inpNum;
-      bulkOilLiters += outNum;
-    }
-  });
-
-  // 4. Subtract all Sales
-  (appState.sales || []).forEach(s => {
-    (s.items || []).forEach(it => {
-      const qty = Number(it.qty || 0);
-  const nm = String(it.name || '').toLowerCase();
-      if (it.id === 'copra' || nm.includes('copra')) copraKg -= qty;
-      else if (it.id === 'shells' || nm.includes('shell')) shellsKg -= qty;
-      else if (it.id === 'punnack' || nm.includes('punnack')) punnackKg -= qty;
-      else if (it.id === 'husk' || nm.includes('husk')) huskPcs -= qty;
-      else if (it.id === 'bulk_oil' || nm.includes('bulk')) bulkOilLiters -= qty;
-      else if (it.id === 'dehusked' || it.id === 'raw_nuts' || nm.includes('dehusked')) rawKg -= qty;
-    });
-  });
-
-  // 5. Save recalculated stock
-  appState.stock.rawNutsKg = Math.max(0, Number(rawKg.toFixed(2)));
-  appState.stock.rawNutPieces = Math.max(0, rawPcs);
-  appState.stock.nutAvgCostPerKg = totalNutWeightForAvg > 0
-    ? Number((totalNutCost / totalNutWeightForAvg).toFixed(2))
-    : 50;
-  appState.stock.copraKg = Math.max(0, Number(copraKg.toFixed(2)));
-  appState.stock.huskPcs = Math.max(0, huskPcs);
-  appState.stock.shellsKg = Math.max(0, Number(shellsKg.toFixed(2)));
-  appState.stock.bulkOilLiters = Math.max(0, Number(bulkOilLiters.toFixed(2)));
-  if (typeof appState.stock.punnackKg !== 'undefined') {
-    appState.stock.punnackKg = Math.max(0, Number(punnackKg.toFixed(2)));
-  }
-
-  // 6. Trigger financials recalculation if available
-  if (typeof computeFinancials === 'function') computeFinancials();
-
-  logActivity('Recalculated all stock & balances from logs / സ്റ്റോക്ക് & തുക പുതുക്കി', 'info');
+// --- MANUAL STOCK CORRECTION (enter physical count) ---
+window.correctStock = async function() {
+  const pick = [['rawNutsKg','Raw nuts kg'],['rawNutPieces','Raw nuts pieces'],['copraKg','Copra kg'],['bulkOilLiters','Bulk oil L'],['punnackKg','Punnack kg'],['shellsKg','Shells kg'],['huskPcs','Husk pcs']]
+    .map(([k, label]) => ({ obj: appState.stock, k, label }))
+    .concat(appState.skus.filter(x => !Object.keys(x).some(p => p.startsWith('is') && x[p])).map(x => ({ obj: x, k: 'stock', label: x.name })));
+  const menu = pick.map((p, n) => `${n + 1}. ${p.label}: ${p.obj[p.k] || 0}`).join('\n');
+  const n = prompt(`Which stock to correct? Enter number:\n${menu}`);
+  const p = pick[Number(n) - 1];
+  if (!p) return;
+  const raw = prompt(`Actual counted quantity for ${p.label}:`, p.obj[p.k] || 0);
+  if (raw === null || raw.trim() === '' || !(Number(raw) >= 0)) return;
+  logActivity(`Stock corrected: ${p.label} ${p.obj[p.k] || 0} → ${Number(raw)}`, 'info');
+  p.obj[p.k] = Number(raw);
   await persistState();
-  showToast(`All synced! Raw: ${appState.stock.rawNutsKg} kg | Copra: ${appState.stock.copraKg} kg | Oil: ${appState.stock.bulkOilLiters} L`, 'success');
+  showToast('Stock corrected', 'success');
 };
-
-// --- AUTO-ADD "SYNC STOCK" BUTTON (DASHBOARD HEADER ON DESKTOP, NEAR CLOUD ON MOBILE) ---
-(function addRecalcButton() {
-  if (document.getElementById('btn-recalc-all')) return;
+(function addCorrectButton() {
   const btn = document.createElement('button');
-  btn.id = 'btn-recalc-all';
   btn.type = 'button';
-  btn.title = 'Recalculate all stock & amounts from logs';
-  btn.onclick = window.recalculateAllStockAndAmounts;
-
-  function placeButton() {
-    const isMobile = window.innerWidth < 768;
-
-    if (isMobile) {
-      // Mobile: place compact ↻ button right next to "Cloud" in the top bar
-      const cloudEl = Array.from(document.querySelectorAll('span, div, button'))
-        .find(el => el.children.length === 0 && (el.textContent || '').trim() === 'Cloud' && el.offsetParent !== null);
-      if (cloudEl && cloudEl.parentElement) {
-        btn.textContent = '↻';
-        btn.style.cssText = 'position:static;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:6px;background:#0f172a;color:#fff;font-size:14px;font-weight:700;border-radius:9999px;border:1px solid #334155;cursor:pointer;flex-shrink:0;';
-        if (btn.parentElement !== cloudEl.parentElement) cloudEl.parentElement.appendChild(btn);
-        return;
-      }
-    } else {
-      // Desktop: place right beside "+ Intake" / "Batch" / "New Bill" in Dashboard header
-      const dashActionBtn = Array.from(document.querySelectorAll('button, a'))
-        .find(el => (el.textContent || '').includes('New Bill') && el.offsetParent !== null);
-      if (dashActionBtn && dashActionBtn.parentElement) {
-        btn.textContent = '↻ Sync Stock';
-        btn.style.cssText = 'position:static;display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px;border:1px solid #334155;cursor:pointer;white-space:nowrap;';
-        if (btn.parentElement !== dashActionBtn.parentElement) {
-          dashActionBtn.parentElement.insertBefore(btn, dashActionBtn.parentElement.firstChild);
-        }
-        return;
-      }
-    }
-
-    // Fallback if header element isn't visible yet
-    btn.textContent = '↻ Sync Stock';
-    btn.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 14px;border-radius:9999px;border:1px solid #334155;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;';
-    if (btn.parentElement !== document.body) document.body.appendChild(btn);
-  }
-
-  placeButton();
-  window.addEventListener('resize', placeButton);
-  setTimeout(placeButton, 600);
+  btn.textContent = '✎ Correct Stock';
+  btn.className = 'mt-2 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold';
+  btn.onclick = window.correctStock;
+  document.querySelector('#tab-inventory > div:first-child').appendChild(btn);
 })();
   </script>
 </body>

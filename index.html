@@ -3384,7 +3384,7 @@ if (sku.isHuskRef) return 0;
       const packSelect = document.getElementById('pack-sku-select');
       const prevPackVal = packSelect.value;
       packSelect.innerHTML = appState.skus
-        .filter(sku => !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef)
+        .filter(sku => !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef && !sku.isRawNutRef)
         .map(sku => `<option value="${sku.id}">${sku.name}</option>`)
         .join('');
       if (prevPackVal) packSelect.value = prevPackVal;
@@ -3392,7 +3392,7 @@ if (sku.isHuskRef) return 0;
 
       document.getElementById('table-skus').innerHTML = appState.skus.map(sku => {
         const stock = getLiveSkuStock(sku);
-        const unitLabel = sku.isBulkRef ? 'L' : (sku.isCopraRef || sku.isPunnackRef || sku.isShellRef ? 'kg' : 'pcs');
+    const unitLabel = sku.isBulkRef ? 'L' : (sku.isCopraRef || sku.isPunnackRef || sku.isShellRef || sku.isRawNutRef ? 'kg' : 'pcs');
         const cost = getLiveSkuBreakEven(sku);
         const marginPct = sku.price > 0 ? (((sku.price - cost) / sku.price) * 100) : 0;
 
@@ -3413,7 +3413,10 @@ if (sku.isHuskRef) return 0;
         } else if (sku.isPunnackRef || sku.isShellRef || sku.isHuskRef) {
           badgeStyle = 'bg-purple-50 text-purple-700 border-purple-200';
           badgeLabel = 'By-Product / ഉപഉൽപ്പന്നം';
-        }
+        } else if (sku.isRawNutRef) {
+      badgeStyle = 'bg-lime-50 text-lime-700 border-lime-200';
+      badgeLabel = 'Raw Nut / പച്ചത്തേങ്ങ';
+    }
 
         return `
           <tr>

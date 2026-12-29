@@ -2374,6 +2374,9 @@
     });
 
     window.deletePurchaseEntry = async function(index) {
+      const p = appState.purchases[index];
+  if (!p) return;
+  if (!confirm(`Delete purchase ${p.id} (${p.supplier})? / ഈ വരവ് (${p.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       const removed = appState.purchases.splice(index, 1)[0];
       if (removed) {
         appState.stock.rawNutsKg = Math.max(0, Number((Number(appState.stock.rawNutsKg || 0) - Number(removed.weightKg || 0)).toFixed(2)));
@@ -2843,6 +2846,8 @@
     window.deleteSaleEntry = async function(saleId) {
       const idx = appState.sales.findIndex(s => s.id === saleId);
       if (idx === -1) return;
+      const s = appState.sales[idx];
+  if (!confirm(`Delete Bill #${s.id} (${s.customer})? Stock & cash will be restored. / ഈ ബിൽ (#${s.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       const removed = appState.sales.splice(idx, 1)[0];
 
       // Restore sold stock back to inventory
@@ -2853,6 +2858,7 @@
         else if (it.id === 'punnack') appState.stock.punnackKg = Number((Number(appState.stock.punnackKg || 0) + qty).toFixed(2));
         else if (it.id === 'husk') appState.stock.huskPcs = Number(appState.stock.huskPcs || 0) + qty;
         else if (it.id === 'bulk_oil') appState.stock.bulkOilLiters = Number((Number(appState.stock.bulkOilLiters || 0) + qty).toFixed(2));
+          else if (it.id === 'dehusked' || it.id === 'raw_nuts') appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + qty).toFixed(2));
         else {
           const sku = (appState.skus || []).find(k => k.id === it.id);
           if (sku) sku.stock = Number(sku.stock || 0) + qty;
@@ -2962,6 +2968,9 @@
     };
 
     window.deletePartnerLoan = async function(index) {
+        const l = (appState.partnerLoans || [])[index];
+  if (!l) return;
+  if (!confirm(`Delete Partner Loan from ${l.partner} (₹${Number(l.amount).toLocaleString('en-IN')})? / ഈ ലോൺ (${l.partner}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       const removed = (appState.partnerLoans || []).splice(index, 1)[0];
       if (removed) {
         logActivity(`Deleted Partner Loan entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.partner})`, 'info');
@@ -3132,6 +3141,12 @@
     };
 
     window.deleteAcctEntry = async function(type, index) {
+      const item = type === 'capital' ? appState.capitalInjections[index] : appState.expenses[index];
+  if (!item) return;
+  const label = type === 'capital'
+    ? `Capital ₹${Number(item.amount).toLocaleString('en-IN')} (${item.partner})`
+    : `Expense ₹${Number(item.amount).toLocaleString('en-IN')} (${(item.category || '').split('/')[0].trim()})`;
+  if (!confirm(`Delete ${label}? / ഈ രേഖ ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       if (type === 'capital') {
         const removed = appState.capitalInjections.splice(index, 1)[0];
         if (removed) logActivity(`Deleted Capital entry: ₹${Number(removed.amount).toLocaleString('en-IN')} (${removed.partner}) / മൂലധനം നീക്കി`, 'info');
@@ -3754,6 +3769,9 @@
 
     window.deleteAssetEntry = async function(idx) {
       if (!appState.assets) return;
+      const a = appState.assets[idx];
+  if (!a) return;
+  if (!confirm(`Delete Asset "${a.name || a.id}" (₹${Number(a.value || 0).toLocaleString('en-IN')})? / ഈ ആസ്തി ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       appState.assets.splice(idx, 1);
       await persistState();
       renderAssetsAndLiabilities();
@@ -3785,7 +3803,10 @@
     };
 
     window.deleteLiabilityEntry = async function(idx) {
-      if (!appState.liabilities) return;
+       if (!appState.liabilities) return;
+      const l = appState.liabilities[idx];
+  if (!l) return;
+  if (!confirm(`Delete Liability "${l.lender || l.id}" (₹${Number(l.amount || 0).toLocaleString('en-IN')})? / ഈ കടം ഡിലീറ്റ് ചെയ്യണോ?`)) return;
       appState.liabilities.splice(idx, 1);
       await persistState();
       renderAssetsAndLiabilities();
@@ -3829,42 +3850,86 @@
       win.document.close();
     };
     // --- DELETE & EDIT PRODUCTION BATCHES ---
-    window.deleteBatchEntry = async function(idx) {
-      const removed = appState.batches.splice(idx, 1)[0];
-      if (!removed) return;
+  window.deleteBatchEntry = async function(idx) {
+  const b = appState.batches[idx];
+  if (!b) return;
+  if (!confirm(`Delete batch ${b.id}? Stock will be restored. / ഈ ബാച്ച് (${b.id}) ഡിലീറ്റ് ചെയ്യണോ?`)) return;
 
-      // Parse input/output numbers from the batch log string
-      const inpNum = parseFloat(String(removed.input || '').replace(/[^\d.]/g, '')) || 0;
-      const outNum = parseFloat(String(removed.output || '').replace(/[^\d.]/g, '')) || 0;
+  const removed = appState.batches.splice(idx, 1)[0];
+  if (!removed) return;
 
-      if ((removed.stage || '').includes('Copra')) {
-        // Restore raw nuts and remove produced copra
-        appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
-        appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
-        const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
-        if (huskMatch) {
-          const h = Number(huskMatch[1]);
-          appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
-          appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
-        }
-        const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
-        if (shellMatch) {
-          appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
-        }
-      } else {
-        // Oil expelling batch: restore copra, remove oil
-        appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
-        appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
-      }
+  // Parse input/output numbers from the batch log string
+  const inpNum = parseFloat(String(removed.input || '').replace(/[^\d.]/g, '')) || 0;
+  const outNum = parseFloat(String(removed.output || '').replace(/[^\d.]/g, '')) || 0;
 
-      logActivity(`Deleted Batch ${removed.id} / ബാച്ച് നീക്കി`, 'info');
-      await persistState();
-      showToast(`Batch ${removed.id} deleted & stock updated!`, 'info');
-    };
+  if ((removed.stage || '').includes('Copra')) {
+    // Restore raw nuts and remove produced copra
+    appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
+    appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
+    const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
+    if (huskMatch) {
+      const h = Number(huskMatch[1]);
+      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
+      appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
+    }
+    const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
+    if (shellMatch) {
+      appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
+    }
+  } else {
+    // Oil expelling batch: restore copra, remove oil
+    appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
+    appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
+  }
 
-    window.editBatchEntry = function(idx) {
-      showToast('Please delete (×) this batch and re-enter the correct values.', 'info');
-    };
+  logActivity(`Deleted Batch ${removed.id} / ബാച്ച് നീക്കി`, 'info');
+  await persistState();
+  showToast(`Batch ${removed.id} deleted & stock updated!`, 'info');
+};
+
+window.editBatchEntry = async function(idx) {
+  const b = appState.batches[idx];
+  if (!b) return;
+  if (!confirm(`Edit batch ${b.id}? Its old entry will be removed and its stock restored so you can re-save. / ഈ ബാച്ച് (${b.id}) എഡിറ്റ് ചെയ്യണോ?`)) return;
+
+  // Parse numbers
+  const inpNum = parseFloat(String(b.input || '').replace(/[^\d.]/g, '')) || 0;
+  const outNum = parseFloat(String(b.output || '').replace(/[^\d.]/g, '')) || 0;
+
+  // Restore stock before removing the old row
+  const removed = appState.batches.splice(idx, 1)[0];
+  if ((removed.stage || '').includes('Copra')) {
+    appState.stock.rawNutsKg = Number((Number(appState.stock.rawNutsKg || 0) + inpNum).toFixed(2));
+    appState.stock.copraKg = Math.max(0, Number((Number(appState.stock.copraKg || 0) - outNum).toFixed(2)));
+    const huskMatch = String(removed.byproduct || '').match(/(\d+)\s*തൊണ്ട്/);
+    if (huskMatch) {
+      const h = Number(huskMatch[1]);
+      appState.stock.rawNutPieces = Number(appState.stock.rawNutPieces || 0) + h;
+      appState.stock.huskPcs = Math.max(0, Number(appState.stock.huskPcs || 0) - h);
+    }
+    const shellMatch = String(removed.byproduct || '').match(/([\d.]+)\s*kg\s*ചിരട്ട/);
+    if (shellMatch) {
+      appState.stock.shellsKg = Math.max(0, Number((Number(appState.stock.shellsKg || 0) - Number(shellMatch[1])).toFixed(2)));
+    }
+    // Load values back into Copra Drying inputs
+    const dryRaw = document.getElementById('dry-raw-nuts') || document.querySelector('#tab-production input[placeholder*="465"]');
+    const dryCopra = document.getElementById('dry-copra-got') || document.querySelector('#tab-production input[placeholder*="139"]');
+    if (dryRaw) { dryRaw.value = inpNum; dryRaw.dispatchEvent(new Event('input')); }
+    if (dryCopra) { dryCopra.value = outNum; dryCopra.dispatchEvent(new Event('input')); }
+  } else {
+    appState.stock.copraKg = Number((Number(appState.stock.copraKg || 0) + inpNum).toFixed(2));
+    appState.stock.bulkOilLiters = Math.max(0, Number((Number(appState.stock.bulkOilLiters || 0) - outNum).toFixed(2)));
+    // Load values back into Oil Expelling inputs
+    const oilCopra = document.getElementById('oil-copra-used') || document.querySelector('#tab-production input[placeholder*="147"]');
+    const oilGot = document.getElementById('oil-liters-got') || document.querySelector('#tab-production input[placeholder*="100"]');
+    if (oilCopra) { oilCopra.value = inpNum; oilCopra.dispatchEvent(new Event('input')); }
+    if (oilGot) { oilGot.value = outNum; oilGot.dispatchEvent(new Event('input')); }
+  }
+
+  await persistState();
+  showToast(`Batch ${removed.id} loaded into form. Update values & save!`, 'info');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
   </script>
 </body>

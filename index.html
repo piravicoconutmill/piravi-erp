@@ -3196,6 +3196,7 @@
       appState.sales.filter(s => (s.date || '').startsWith(monthStr)).forEach(s => {
         monthSales += Number(s.total || 0);
         (s.items || []).forEach(item => {
+            if (item.unitCost !== undefined) { monthCOGS += item.qty * item.unitCost; return; }
           const sku = appState.skus.find(k => k.id === item.skuId || k.name === item.name);
           if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
             monthCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));

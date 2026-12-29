@@ -3978,12 +3978,13 @@ window.recalculateAllStockAndAmounts = async function() {
   (appState.sales || []).forEach(s => {
     (s.items || []).forEach(it => {
       const qty = Number(it.qty || 0);
-      if (it.id === 'copra') copraKg -= qty;
-      else if (it.id === 'shells') shellsKg -= qty;
-      else if (it.id === 'punnack') punnackKg -= qty;
-      else if (it.id === 'husk') huskPcs -= qty;
-      else if (it.id === 'bulk_oil') bulkOilLiters -= qty;
-      else if (it.id === 'dehusked' || it.id === 'raw_nuts') rawKg -= qty;
+  const nm = String(it.name || '').toLowerCase();
+      if (it.id === 'copra' || nm.includes('copra')) copraKg -= qty;
+      else if (it.id === 'shells' || nm.includes('shell')) shellsKg -= qty;
+      else if (it.id === 'punnack' || nm.includes('punnack')) punnackKg -= qty;
+      else if (it.id === 'husk' || nm.includes('husk')) huskPcs -= qty;
+      else if (it.id === 'bulk_oil' || nm.includes('bulk')) bulkOilLiters -= qty;
+      else if (it.id === 'dehusked' || it.id === 'raw_nuts' || nm.includes('dehusked')) rawKg -= qty;
     });
   });
 

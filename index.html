@@ -3934,7 +3934,7 @@ window.editBatchEntry = async function(idx) {
 };
 // --- MANUAL STOCK CORRECTION (enter physical count) ---
 window.correctStock = async function() {
-  const pick = [['rawNutsKg','Raw nuts kg'],['rawNutPieces','Raw nuts pieces'],['copraKg','Copra kg'],['bulkOilLiters','Bulk oil L'],['punnackKg','Punnack kg'],['shellsKg','Shells kg'],['huskPcs','Husk pcs']]
+  const pick = [['rawNutsKg','Raw nuts kg'],['nutAvgCostPerKg','Raw nuts avg cost (₹/kg)'],['rawNutPieces','Raw nuts pieces'],['copraKg','Copra kg'],['bulkOilLiters','Bulk oil L'],['punnackKg','Punnack kg'],['shellsKg','Shells kg'],['huskPcs','Husk pcs']]
     .map(([k, label]) => ({ obj: appState.stock, k, label }))
     .concat(appState.skus.filter(x => !Object.keys(x).some(p => p.startsWith('is') && x[p])).map(x => ({ obj: x, k: 'stock', label: x.name })));
   const menu = pick.map((p, n) => `${n + 1}. ${p.label}: ${p.obj[p.k] || 0}`).join('\n');

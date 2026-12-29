@@ -1779,7 +1779,7 @@
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_PIN = '2026';
     const PIN_STORAGE_KEY = 'piravi_erp_pin_v1';
@@ -1908,7 +1908,7 @@
     }
 
     function getDefaultDemoState() {
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date().toLocaleDateString('en-CA');
       const skus = defaultSkus();
       skus[0].stock = 38;
       skus[1].stock = 32;
@@ -1998,7 +1998,7 @@
       try {
         const saved = localStorage.getItem(LOCAL_KEY);
         if (saved) {
-          const parsed = JSON.parse(saved);
+          const parsed = clean(JSON.parse(saved));
           const base = getEmptyState();
           return {
             ...base,
@@ -2017,7 +2017,7 @@
     let appState = loadLocalState();
 
     function setTodayInputs() {
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date().toLocaleDateString('en-CA');
       ['pur-date', 'dry-date', 'exp-date', 'expn-date', 'sale-date', 'cap-date', 'loan-date'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = today;
@@ -2027,23 +2027,56 @@
     }
 
     // ==================== PERSISTENCE & FIREBASE SYNC ====================
+    let rev = 0, mine = 0, lastServer = null, chain = Promise.resolve();
+    // neutralise characters that would be read as HTML
+    function clean(v) {
+      if (typeof v === 'string') return v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+      if (v && typeof v === 'object') Object.keys(v).forEach(k => v[k] = clean(v[k]));
+      return v;
+    }
+    function unitCost(item) {
+      const sku = appState.skus.find(k => k.id === item.skuId) || appState.skus.find(k => k.name === item.name);
+      const oil = Number(appState.stock.latestOilCostPerLiter || 223.50);
+      if (!sku) return undefined;
+      if (sku.isBulkRef) return oil;
+      if (sku.isCopraRef) return Number(appState.stock.copraAvgCostPerKg || 158.50);
+      if (sku.isPunnackRef) return 25;
+      if (sku.isShellRef || sku.isHuskRef || sku.isRawNutRef) return 0;
+      return sku.litersPerUnit * oil + Number(sku.packCost || 0);
+    }
     async function persistState() {
-      try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('LocalStorage save warning:', e);
-      }
-
-      if (isFirebaseLive && db) {
-        try {
-          const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'mill_state', 'live_erp');
-          await setDoc(stateDocRef, appState);
-        } catch (err) {
-          console.error('Firestore write error:', err);
-          showToast('Cloud sync error: ' + err.message, 'error');
-        }
-      }
+      clean(appState);
+      appState.sales.forEach(x => (x.items || []).forEach(i => { if (i.unitCost === undefined) i.unitCost = unitCost(i); }));
+      if (db && !lastServer) lastServer = localStorage.getItem(LOCAL_KEY);
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(appState)); } catch (e) { console.warn(e); }
       renderAll();
+      if (!db) return;
+      const data = JSON.parse(JSON.stringify(appState));
+      const base = Math.max(rev, mine);
+      mine = base + 1;
+      const job = chain.then(() => {
+        if (!isFirebaseLive || !navigator.onLine) throw new Error('No connection');
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mill_state', 'live_erp');
+        return runTransaction(db, async tx => {
+          const cur = await tx.get(ref);
+          const now = cur.exists() ? cur.data().rev || 0 : 0;
+          if (now !== base) throw new Error('Another device saved first');
+          tx.set(ref, { ...data, rev: base + 1 });
+        });
+      });
+      chain = job.catch(() => {});
+      try {
+        await job;
+        rev = Math.max(rev, base + 1);
+        lastServer = JSON.stringify(data);
+      } catch (err) {
+        mine = 0;
+        if (lastServer) appState = JSON.parse(lastServer);
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+        renderAll();
+        alert('NOT SAVED: ' + err.message + '. Check the latest records and enter it again.');
+        throw err;
+      }
     }
 
     async function initStorageEngine() {
@@ -2092,7 +2125,8 @@
           isFirebaseLive = true;
           updateDbStatusUI(true);
           if (snap.exists()) {
-            const remote = snap.data();
+            const remote = clean(snap.data());
+            rev = remote.rev || 0;
             const base = getEmptyState();
             appState = {
               ...base,
@@ -2104,7 +2138,8 @@
             if (remote.appPin) {
               localStorage.setItem(PIN_STORAGE_KEY, remote.appPin);
             }
-            localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+            lastServer = JSON.stringify(appState);
+            localStorage.setItem(LOCAL_KEY, lastServer);
             renderAll();
           } else {
             await setDoc(stateDocRef, appState);
@@ -2238,20 +2273,22 @@
         const sale = appState.sales.find(s => s.id === recordId);
         if (!sale) return;
         const pay = Math.min(amt, Number(sale.balanceDue || 0));
+        sale.payments = sale.payments || [{ amount: Number(sale.paidAmount || 0), mode: sale.payMode }];
+        sale.payments.push({ amount: pay, mode, date: new Date().toLocaleDateString('en-CA') });
         sale.paidAmount = Number(sale.paidAmount || 0) + pay;
         sale.balanceDue = Math.max(0, Number(sale.total) - sale.paidAmount);
         sale.paymentStatus = sale.balanceDue <= 0 ? 'Paid' : 'Partial';
-        sale.payMode = mode;
-        logActivity(`Collected ₹${pay.toLocaleString('en-IN')} from ${sale.customer} (#${sale.id}) / കടം പിരിച്ചു`, 'sale');
+                logActivity(`Collected ₹${pay.toLocaleString('en-IN')} from ${sale.customer} (#${sale.id}) / കടം പിരിച്ചു`, 'sale');
       } else {
         const pur = appState.purchases.find(p => p.id === recordId);
         if (!pur) return;
         const pay = Math.min(amt, Number(pur.balanceDue || 0));
+        pur.payments = pur.payments || [{ amount: Number(pur.paidAmount || 0), mode: pur.payMode }];
+        pur.payments.push({ amount: pay, mode, date: new Date().toLocaleDateString('en-CA') });
         pur.paidAmount = Number(pur.paidAmount || 0) + pay;
         pur.balanceDue = Math.max(0, Number(pur.totalCost) - pur.paidAmount);
         pur.paymentStatus = pur.balanceDue <= 0 ? 'Paid' : 'Partial';
-        pur.payMode = mode;
-        logActivity(`Paid ₹${pay.toLocaleString('en-IN')} balance to ${pur.supplier} (${pur.id}) / കർഷകന് പണം നൽകി`, 'purchase');
+                logActivity(`Paid ₹${pay.toLocaleString('en-IN')} balance to ${pur.supplier} (${pur.id}) / കർഷകന് പണം നൽകി`, 'purchase');
       }
 
       closeSettleModal();
@@ -2413,7 +2450,7 @@
 
     document.getElementById('form-drying').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const date = document.getElementById('dry-date').value || new Date().toISOString().split('T')[0];
+      const date = document.getElementById('dry-date').value || new Date().toLocaleDateString('en-CA');
       const inputKg = Number(document.getElementById('dry-input').value);
       const outputKg = Number(document.getElementById('dry-output').value);
       const manualNutRate = Number(document.getElementById('dry-nut-rate').value || 0);
@@ -2482,7 +2519,7 @@
 
     document.getElementById('form-expelling').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const date = document.getElementById('exp-date').value || new Date().toISOString().split('T')[0];
+      const date = document.getElementById('exp-date').value || new Date().toLocaleDateString('en-CA');
       const inputCopra = Number(document.getElementById('exp-input').value);
       const oilLiters = Number(document.getElementById('exp-oil').value);
       const manualPunnack = Number(document.getElementById('exp-punnack').value || 0);
@@ -2766,7 +2803,7 @@
       saleCart.forEach(item => moveSaleStock(item, -item.qty));
 
       const billNo = `PRV-${nextNo(appState.sales, 1000)}`;
-      const today = document.getElementById('sale-date').value || new Date().toISOString().split('T')[0];
+      const today = document.getElementById('sale-date').value || new Date().toLocaleDateString('en-CA');
 
       const newSale = {
         id: billNo,
@@ -2892,7 +2929,7 @@
       const amount = Number(document.getElementById('cap-amount').value);
       const target = document.getElementById('cap-target').value;
       const note = document.getElementById('cap-note').value.trim() || 'Partner Capital / മൂലധനം';
-      const capDate = document.getElementById('cap-date').value || new Date().toISOString().split('T')[0];
+      const capDate = document.getElementById('cap-date').value || new Date().toLocaleDateString('en-CA');
 
       appState.capitalInjections.unshift({
         id: `CAP-${Date.now().toString().slice(-5)}`,
@@ -2905,14 +2942,14 @@
 
       logActivity(`Capital: +₹${amount.toLocaleString('en-IN')} by ${partner} (${target}) / മൂലധനം ചേർത്തു`, 'capital');
       e.target.reset();
-      document.getElementById('cap-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('cap-date').value = new Date().toLocaleDateString('en-CA');
       await persistState();
       showToast(`Added ₹${amount.toLocaleString('en-IN')} partner capital to ${target}!`, 'success');
     });
 
     document.getElementById('form-partner-loan').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const date = document.getElementById('loan-date').value || new Date().toISOString().split('T')[0];
+      const date = document.getElementById('loan-date').value || new Date().toLocaleDateString('en-CA');
       const partner = document.getElementById('loan-partner').value;
       const amount = Number(document.getElementById('loan-amount').value);
       const mode = document.getElementById('loan-mode').value;
@@ -2932,7 +2969,7 @@
 
       logActivity(`Partner Loan: +₹${amount.toLocaleString('en-IN')} from ${partner} (${mode}) / പാർട്ണർ ലോൺ`, 'capital');
       e.target.reset();
-      document.getElementById('loan-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('loan-date').value = new Date().toLocaleDateString('en-CA');
       await persistState();
       showToast(`Recorded ₹${amount.toLocaleString('en-IN')} repayable loan from ${partner}!`, 'success');
     });
@@ -3004,7 +3041,8 @@
       appState.purchases.forEach(p => {
         const paid = Number(p.paidAmount !== undefined ? p.paidAmount : p.totalCost);
         const due = Number(p.balanceDue || 0);
-        if (p.payMode === 'Cash') cashOut += paid;
+        if (p.payments) p.payments.forEach(x => x.mode === 'Cash' ? cashOut += x.amount : bankOut += x.amount);
+        else if (p.payMode === 'Cash') cashOut += paid;
         else bankOut += paid;
         if (due > 0) {
           totalPayables += due;
@@ -3022,7 +3060,8 @@
         const due = Number(s.balanceDue || 0);
         totalSalesRev += rev;
 
-        if (s.payMode === 'Cash') cashIn += paid;
+        if (s.payments) s.payments.forEach(x => x.mode === 'Cash' ? cashIn += x.amount : bankIn += x.amount);
+        else if (s.payMode === 'Cash') cashIn += paid;
         else bankIn += paid;
 
         if (due > 0) {
@@ -3031,6 +3070,7 @@
         }
 
         (s.items || []).forEach(item => {
+          if (item.unitCost !== undefined) { estimatedCOGS += item.qty * item.unitCost; return; }
           const sku = appState.skus.find(k => k.id === item.skuId || k.name === item.name);
           if (sku && !sku.isBulkRef && !sku.isCopraRef && !sku.isPunnackRef && !sku.isShellRef && !sku.isHuskRef) {
             estimatedCOGS += item.qty * ((sku.litersPerUnit * oilCost) + Number(sku.packCost || 0));
@@ -3044,6 +3084,11 @@
         });
       });
 
+      (appState.liabilities || []).forEach(l => {
+        const a = Number(l.amount || 0);
+        if (l.inMode === 'cash') cashIn += a; if (l.inMode === 'bank') bankIn += a;
+        if (l.outMode === 'cash') cashOut += a; if (l.outMode === 'bank') bankOut += a;
+      });
       let totalOpex = 0;
       appState.expenses.forEach(ex => {
         const amt = Number(ex.amount || 0);
@@ -3057,7 +3102,7 @@
           else if (a.paySrc === 'bank') bankOut += val;
         });
       
-      const expectedCash = Math.max(0, cashIn - cashOut);
+      const expectedCash = (cashIn - cashOut);
       const bankBalance = bankIn - bankOut;
       const grossProfit = totalSalesRev - estimatedCOGS;
       const netProfit = grossProfit - totalOpex;
@@ -3729,7 +3774,7 @@
       if (!appState.assets) appState.assets = [];
       appState.assets.unshift({
         id: `AST-${Date.now().toString().slice(-4)}`,
-        date: document.getElementById('asset-date').value || new Date().toISOString().split('T')[0],
+        date: document.getElementById('asset-date').value || new Date().toLocaleDateString('en-CA'),
         name: document.getElementById('asset-name').value.trim(),
         category: document.getElementById('asset-category').value,
         value: Number(document.getElementById('asset-value').value || 0),
@@ -3757,14 +3802,21 @@
     document.getElementById('form-liability')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!appState.liabilities) appState.liabilities = [];
+      const answer = prompt('Did you RECEIVE this money? Type cash or bank. Leave empty if bought on credit.');
+      const inMode = (answer || '').trim().toLowerCase();
+      if (answer === null || !['', 'cash', 'bank'].includes(inMode)) {
+        showToast('Not saved. Type cash, bank, or leave empty.', 'error');
+        return;
+      }
       appState.liabilities.unshift({
         id: `LIB-${Date.now().toString().slice(-4)}`,
-        date: document.getElementById('liab-date').value || new Date().toISOString().split('T')[0],
+        date: document.getElementById('liab-date').value || new Date().toLocaleDateString('en-CA'),
         lender: document.getElementById('liab-lender').value.trim(),
         type: document.getElementById('liab-type').value,
         amount: Number(document.getElementById('liab-amount').value || 0),
         note: document.getElementById('liab-note').value.trim(),
-        status: 'Pending'
+        status: 'Pending',
+        inMode
       });
       e.target.reset();
       await persistState();
@@ -3773,8 +3825,14 @@
     });
 
     window.toggleLiabilityStatus = async function(idx) {
-      if (!appState.liabilities || !appState.liabilities[idx]) return;
-      appState.liabilities[idx].status = appState.liabilities[idx].status === 'Repaid' ? 'Pending' : 'Repaid';
+      const l = appState.liabilities?.[idx];
+      if (!l) return;
+      if (l.status === 'Repaid') { l.status = 'Pending'; delete l.outMode; }
+      else {
+        const m = (prompt('Paid from cash or bank? Type cash or bank.') || '').trim().toLowerCase();
+        if (m !== 'cash' && m !== 'bank') return;
+        l.status = 'Repaid'; l.outMode = m;
+      }
       await persistState();
       renderAssetsAndLiabilities();
     };
@@ -3888,6 +3946,18 @@ window.correctStock = async function() {
   await persistState();
   showToast('Stock corrected', 'success');
 };
+(function addBackupButton() {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = '⬇ Backup Data';
+  b.className = 'mt-2 mr-2 px-3 py-2 rounded-xl border text-xs font-semibold';
+  b.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
+    a.download = `piravi-backup-${new Date().toLocaleDateString('en-CA')}.json`;
+    a.click();
+  };
+  document.querySelector('#tab-inventory > div:first-child').appendChild(b);
+})();
 (function addCorrectButton() {
   const btn = document.createElement('button');
   btn.type = 'button';

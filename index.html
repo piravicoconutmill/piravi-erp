@@ -4010,17 +4010,51 @@ window.recalculateAllStockAndAmounts = async function() {
   showToast(`All synced! Raw: ${appState.stock.rawNutsKg} kg | Copra: ${appState.stock.copraKg} kg | Oil: ${appState.stock.bulkOilLiters} L`, 'success');
 };
 
-// --- AUTO-ADD FLOATING "RECALCULATE ALL" BUTTON ---
+// --- AUTO-ADD "SYNC STOCK" BUTTON (DASHBOARD HEADER ON DESKTOP, NEAR CLOUD ON MOBILE) ---
 (function addRecalcButton() {
   if (document.getElementById('btn-recalc-all')) return;
   const btn = document.createElement('button');
   btn.id = 'btn-recalc-all';
   btn.type = 'button';
   btn.title = 'Recalculate all stock & amounts from logs';
-  btn.textContent = '↻ Sync Stock';
-  btn.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 14px;border-radius:9999px;border:1px solid #334155;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;opacity:0.9;';
   btn.onclick = window.recalculateAllStockAndAmounts;
-  document.body.appendChild(btn);
+
+  function placeButton() {
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+      // Mobile: place compact ↻ button right next to "Cloud" in the top bar
+      const cloudEl = Array.from(document.querySelectorAll('span, div, button'))
+        .find(el => el.children.length === 0 && (el.textContent || '').trim() === 'Cloud' && el.offsetParent !== null);
+      if (cloudEl && cloudEl.parentElement) {
+        btn.textContent = '↻';
+        btn.style.cssText = 'position:static;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:6px;background:#0f172a;color:#fff;font-size:14px;font-weight:700;border-radius:9999px;border:1px solid #334155;cursor:pointer;flex-shrink:0;';
+        if (btn.parentElement !== cloudEl.parentElement) cloudEl.parentElement.appendChild(btn);
+        return;
+      }
+    } else {
+      // Desktop: place right beside "+ Intake" / "Batch" / "New Bill" in Dashboard header
+      const dashActionBtn = Array.from(document.querySelectorAll('button, a'))
+        .find(el => (el.textContent || '').includes('New Bill') && el.offsetParent !== null);
+      if (dashActionBtn && dashActionBtn.parentElement) {
+        btn.textContent = '↻ Sync Stock';
+        btn.style.cssText = 'position:static;display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px;border:1px solid #334155;cursor:pointer;white-space:nowrap;';
+        if (btn.parentElement !== dashActionBtn.parentElement) {
+          dashActionBtn.parentElement.insertBefore(btn, dashActionBtn.parentElement.firstChild);
+        }
+        return;
+      }
+    }
+
+    // Fallback if header element isn't visible yet
+    btn.textContent = '↻ Sync Stock';
+    btn.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;background:#0f172a;color:#fff;font-size:12px;font-weight:600;padding:8px 14px;border-radius:9999px;border:1px solid #334155;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;';
+    if (btn.parentElement !== document.body) document.body.appendChild(btn);
+  }
+
+  placeButton();
+  window.addEventListener('resize', placeButton);
+  setTimeout(placeButton, 600);
 })();
   </script>
 </body>
